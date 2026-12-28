@@ -74,13 +74,14 @@
   }
   function done() { var b = el('login'); if (b) b.hidden = true; if (!window.nhipAuthed) { window.nhipAuthed = true; readyRes(); } }
   window.nhipLogout = function () { try { localStorage.removeItem(PWK); sessionStorage.removeItem(PWK); } catch (e) { /* bỏ qua */ } pw = ''; window.nhipAuthed = false; showLogin(false); };
-  function fail(msg) {
+  function fail(msg, store) {
     var box = el('login') || document.createElement('div');
     if (!box.id) { box.id = 'login'; box.className = 'loginwrap'; document.body.appendChild(box); }
     box.dataset.mode = 'error'; box.hidden = false;
-    box.innerHTML = '<div class="loginbox"><div class="lbrand"><b>Nhịp</b><small>Chưa kết nối được máy chủ</small></div><p>' + msg + '</p><p>Mở thử link <a href="/api/zalo" target="_blank">/api/zalo</a>: phải thấy dòng {"ok":true,"app":"Nhịp"}. Không thấy là thư mục api chưa được tải lên GitHub, hoặc Vercel chưa triển khai xong.</p><button class="pri" onclick="location.reload()">Thử lại</button></div>';
+    box.innerHTML = '<div class="loginbox"><div class="lbrand"><b>Nhịp</b><small>' + (store ? 'Cần gắn chỗ lưu dữ liệu' : 'Chưa kết nối được máy chủ') + '</small></div><p>' + msg + '</p><p>Mở thử link <a href="/api/zalo" target="_blank">/api/zalo</a>: phải thấy dòng {"ok":true,"app":"Nhịp"}. Không thấy là thư mục api chưa được tải lên GitHub, hoặc Vercel chưa triển khai xong.</p><button class="pri" onclick="location.reload()">Thử lại</button></div>';
   }
   call({ cmd: 'login' }).then(function (r) {
+    if (r && r.needStore) { fail('Nhịp chưa có chỗ lưu dữ liệu nên chưa mở được. Trên Vercel: mở project, tab <b>Storage</b> > <b>Create Database</b> > <b>Upstash</b> (Redis) > gói <b>Free</b> > <b>Connect</b> vào project này. Sau đó tab <b>Deployments</b> > nút <b>⋯</b> ở dòng trên cùng > <b>Redeploy</b>, chờ Ready rồi tải lại trang.', true); return; }
     if (!r || r.auth === false) { showLogin(r && r.setup, r && r.res && r.res.error); return; }
     apply(r); done();
   }, function (e) { fail('Máy chủ Nhịp không trả lời (' + String(e && e.message || e) + ').'); });

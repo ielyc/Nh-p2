@@ -40,9 +40,15 @@ Chưa gắn thì trang Cài đặt báo đỏ "chưa gắn Upstash" và dữ li�
 ## 6. Đội đăng ký với bot
 
 - Gỡ extension Nhịp và bản Apps Script cũ ở mọi máy.
-- Mỗi bạn nhắn riêng cho bot: `đăng ký Hoàng Bách` (đúng tên ở trang Nhân sự).
+- Mỗi bạn nhắn **riêng** cho bot: `đăng ký Hoàng Bách` (đúng tên ở trang Nhân sự). Bot trả lời kèm **link trang việc riêng** của người đó; nhắn `link` để lấy lại.
 - Trưởng nhóm: `đăng ký Cúc Ly <mã 4 số>`; mã ở đầu trang Nhân sự.
-- Trong nhóm Zalo: tag bot rồi nhắn, ví dụ `@Bot AI Agent Nhịp đăng ký Thảo Ly`.
+- Nhóm Zalo là **tuỳ chọn**: mọi việc đã đi qua tin riêng, email và trang việc riêng. Muốn nối nhóm thì trong nhóm gõ @ rồi chọn bot trong danh sách (Zalo chỉ chuyển cho bot tin có tag hoặc tin trả lời tin của bot). Không tag được thì bỏ qua, Nhịp vẫn chạy đủ.
+
+## Nộp việc ở đâu
+
+- **Nhân viên:** mở link trang việc riêng (bot gửi khi đăng ký). Mỗi việc có nút Nhận việc, ô ghi chú, ô link file (Google Drive, Zalo Cloud), nút Nộp bản hoặc Báo xong, nút Báo vướng. Hoặc nhắn bot `xong NH-007`, `nộp NH-007 đã cân lại`.
+- **Trưởng nhóm:** Tổng quan > Cần bạn quyết, hoặc bấm vào một việc để mở ô chi tiết: xem các bản đã nộp, Duyệt hoặc Trả lại kèm lý do, nộp thay khi nhân viên gửi file qua kênh khác. Trên Zalo: `duyệt NH-007` hoặc `trả NH-007 <lý do>`.
+- VGM, draft B/L và debit note phải được duyệt mới chuyển bước. Bản mới tự làm bản cũ hết hiệu lực.
 
 ## Kịch bản demo 10 phút
 
@@ -57,6 +63,10 @@ Mã việc (NH-001, NH-007) có thể khác, xem ở trang Công việc.
 7. **Chủ động dự báo:** bấm +1 ngày ở góc trái. Nhịp nhắn trưởng nhóm khi một lô sắp trễ, kèm việc đang chặn và gợi ý người làm cùng.
 8. **Đóng lô:** trang Lô hàng > Xong vận hành, Xong tài chính, Khoá lô. Nhịp không cho khoá khi còn việc hay chi phí chưa duyệt.
 9. **Báo cáo:** trang Báo cáo tuần > Gửi email kèm Excel và Word.
+
+## Thầy hỏi "AI agent ở đâu?"
+
+Mở trang **AI Agent** trên web. Câu trả lời ngắn: Nhịp tự nhận biết (booking, tin Zalo, giờ cut-off), tự hiểu (quy tắc và Gemini chọn công cụ), tự quyết (ai làm, việc nào ít thời gian dư nhất, mốc nào sẽ trễ), tự hành động (giao việc, nhắn riêng, gửi mail, mở sự cố, dời các việc sau), và chỉ dừng lại để con người duyệt những gì dính tới khách, tiền và trách nhiệm. Bằng chứng nằm ở khung "Nhịp vừa làm gì" và số liệu 24 giờ qua.
 
 ## Giới hạn cần biết
 

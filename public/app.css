@@ -278,3 +278,4 @@ button.mic{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}but
 .netbusy{position:fixed;right:14px;bottom:14px;z-index:50;background:#13213d;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;opacity:.85}
 .netbusy[hidden]{display:none}
 .pill.sub{background:#efe9fb;color:#5a32a8}
+input.secret{-webkit-text-security:disc;text-security:disc;font-family:monospace}

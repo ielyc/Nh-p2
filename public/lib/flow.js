@@ -20,20 +20,20 @@ self.N = self.N || {};
   E.needsReview = (t) => !!t && E.REVIEW_KEYS.includes(stepOf(t)) && !t.reviewed;
   E.outputName = (t) => OUT[stepOf(t)] || 'Kết quả';
   const isMgrName = (S, by) => { const m = E.manager(S); return !!m && !!by && U.norm(m.name) === U.norm(by); };
-  E.submitOutput = (S, t, by, note) => {
+  E.submitOutput = (S, t, by, note, link) => {
     const now = E.clock(S), mgr = E.manager(S), sh = shipOf(S, t);
     t.versions = t.versions || [];
     t.versions.forEach((v) => { if (v.status === 'pending') v.status = 'superseded'; });
-    const v = { v: t.versions.length + 1, at: now, by: by || pname(S, t.personId), note: String(note || '').slice(0, 300), status: 'pending' };
+    const v = { v: t.versions.length + 1, at: now, by: by || pname(S, t.personId), note: String(note || '').slice(0, 300), link: /^https?:\/\//.test(String(link || '')) ? String(link).slice(0, 500) : '', status: 'pending' };
     t.versions.push(v);
     if (t.status === 'todo') t.status = 'accepted';
     t.acceptedAt = t.acceptedAt || now; t.submittedAt = now;
     S.approvals.forEach((a) => { if (a.kind === 'review' && a.taskId === t.id && a.status === 'pending') { a.status = 'done'; a.doneBy = 'có bản mới'; } });
-    const a = { id: U.uid(), kind: 'review', taskId: t.id, v: v.v, status: 'pending', at: now, title: 'Duyệt ' + E.outputName(t) + ' bản ' + v.v + ' · ' + t.code + (sh ? ' lô ' + sh.code : '') + ' (' + v.by + ' nộp)', detail: t.title + (v.note ? '\nGhi chú: ' + v.note : '') };
+    const a = { id: U.uid(), kind: 'review', taskId: t.id, v: v.v, status: 'pending', at: now, title: 'Duyệt ' + E.outputName(t) + ' bản ' + v.v + ' · ' + t.code + (sh ? ' lô ' + sh.code : '') + ' (' + v.by + ' nộp)', detail: t.title + (v.note ? '\nGhi chú: ' + v.note : '') + (v.link ? '\nFile: ' + v.link : '') };
     S.approvals.push(a);
     hist(S, t, 'Nộp ' + E.outputName(t) + ' bản ' + v.v + ' (' + v.by + '), chờ duyệt');
     E.log(S, 'submit', v.by + ' nộp ' + E.outputName(t) + ' bản ' + v.v + ' cho ' + t.code + ', chờ trưởng nhóm duyệt');
-    if (mgr) E.dm(S, mgr.id, v.by + ' nộp ' + E.outputName(t) + ' bản ' + v.v + ' cho ' + t.code + ' · ' + t.title + (v.note ? '\nGhi chú: ' + v.note : '') + '\nNhắn "duyệt ' + t.code + '" nếu đúng, hoặc "trả ' + t.code + ' <lý do>" để người làm sửa.', 'review-ask:' + t.id + ':' + v.v);
+    if (mgr) E.dm(S, mgr.id, v.by + ' nộp ' + E.outputName(t) + ' bản ' + v.v + ' cho ' + t.code + ' · ' + t.title + (v.note ? '\nGhi chú: ' + v.note : '') + (v.link ? '\nFile: ' + v.link : '') + '\nNhắn "duyệt ' + t.code + '" nếu đúng, hoặc "trả ' + t.code + ' <lý do>" để người làm sửa.', 'review-ask:' + t.id + ':' + v.v);
     (S.__subm = S.__subm || []).push(t.id);
     return v;
   };
@@ -235,6 +235,26 @@ self.N = self.N || {};
       if (mgr) E.dm(S, mgr.id, msg, 'proj:' + sh.id + ':' + sig + ':' + Math.floor(now / (6 * H)));
       [...new Set(blockers.map((t) => t.personId))].forEach((pid) => { if (mgr && pid === mgr.id) return; E.dm(S, pid, 'Lô ' + sh.code + ' đang được dự báo trễ ' + late.map((a) => a.label).join(', ') + '. Việc của bạn nên làm ngay: ' + blockers.filter((t) => t.personId === pid).map((t) => t.code).join(', ') + '. Cần hỗ trợ thì nhắn "vướng NH-... lý do".', 'proj-p:' + sh.id + ':' + pid + ':' + sig); });
       E.log(S, 'forecast', 'Dự báo trễ lô ' + sh.code + ' (' + late.map((a) => a.label).join(', ') + '), đã báo trưởng nhóm và người phụ trách');
+    });
+    // Ngưỡng báo theo vai trò (tài liệu quy trình): SI/VGM còn 24 giờ chưa nộp báo người làm, còn 6 giờ báo trưởng nhóm
+    const mgr0 = E.manager(S);
+    S.tasks.filter((t) => ['si', 'vgm'].includes(t.anchor) && OPEN.includes(t.status) && t.status !== 'waiting').forEach((t) => {
+      const sh = shipOf(S, t); const cut = sh && sh.cutoffs && sh.cutoffs[t.anchor]; if (!cut) return;
+      const left = cut - now, lab = t.anchor === 'si' ? 'cut-off SI' : 'cut-off VGM';
+      const sub = (t.versions || []).some((v) => v.status === 'pending');
+      if (left <= 24 * H && left > 6 * H && !S.flow.revNag['24:' + t.id] && !sub) { S.flow.revNag['24:' + t.id] = 1; E.dm(S, t.personId, 'Còn ' + U.dur(left).replace(/^còn /, '') + ' tới ' + lab + ' lô ' + sh.code + ' mà ' + t.code + ' · ' + t.title + ' chưa nộp. Bạn đang thiếu gì, đang chờ ai? Nhắn "vướng ' + t.code + ' <lý do>" để Nhịp báo đúng người.', 'th24:' + t.id); }
+      if (left <= 6 * H && left > 0 && !S.flow.revNag['6:' + t.id] && mgr0 && mgr0.id !== t.personId) { S.flow.revNag['6:' + t.id] = 1; E.dm(S, mgr0.id, 'Cảnh báo: còn ' + U.dur(left).replace(/^còn /, '') + ' tới ' + lab + ' lô ' + sh.code + ', ' + t.code + ' (' + pname(S, t.personId) + ') ' + (sub ? 'đã nộp, đang chờ bạn duyệt.' : 'chưa nộp.') + ' Cần hỏi hãng tàu gia hạn hoặc chia người làm cùng không?', 'th6:' + t.id); E.log(S, 'forecast', 'Còn dưới 6 giờ tới ' + lab + ' lô ' + sh.code + ', đã báo trưởng nhóm'); }
+    });
+    // Còn 2 ngày miễn phí lưu cont: hỏi OPS khi nào hạ bãi (engine tự báo thêm khi còn 1 ngày)
+    S.shipments.forEach((sh) => {
+      if (!sh.emptyOut || sh.gateIn) return;
+      const end = sh.emptyOut + (S.settings.detFreeDays || 5) * 24 * H;
+      if (end - now <= 48 * H && end - now > 24 * H && !S.flow.revNag['det2d:' + sh.id]) {
+        S.flow.revNag['det2d:' + sh.id] = 1;
+        const op = S.tasks.find((t) => t.shipmentId === sh.id && t.role === 'ops');
+        if (op) E.dm(S, op.personId, 'Lô ' + sh.code + ' còn khoảng 2 ngày miễn phí lưu cont (hết ' + U.when(end) + '). Khi nào hạ bãi được? Nhắn lại để Nhịp ghi vào lô.', 'det2d:' + sh.id);
+        E.log(S, 'forecast', 'Còn 2 ngày miễn phí DET lô ' + sh.code + ', đã hỏi OPS lịch hạ bãi');
+      }
     });
     // bản nộp chờ duyệt quá 2 giờ: nhắc trưởng nhóm một lần
     S.approvals.filter((a) => a.kind === 'review' && a.status === 'pending' && now - a.at > 2 * H && !S.flow.revNag[a.id]).forEach((a) => { S.flow.revNag[a.id] = 1; const m = E.manager(S); if (m) E.dm(S, m.id, 'Bản nộp đang chờ bạn duyệt hơn 2 giờ: ' + a.title + '. Người làm chưa thể chuyển bước.', 'rev-nag:' + a.id); });

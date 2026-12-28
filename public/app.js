@@ -35,7 +35,7 @@ const shipOf = (t) => S.shipments.find((s) => s.id === t.shipmentId);
 
 // ---------- khung chung ----------
 const PAGES = [
-  ['overview', 'Tổng quan'], ['assign', 'Giao việc'], ['tasks', 'Công việc'], ['shipments', 'Lô hàng'], ['people', 'Nhân sự và vai trò'],
+  ['overview', 'Tổng quan'], ['agent', 'AI Agent'], ['assign', 'Giao việc'], ['tasks', 'Công việc'], ['shipments', 'Lô hàng'], ['people', 'Nhân sự và vai trò'],
   ['incidents', 'Sự cố'], ['materials', 'Tài liệu demo'], ['knowledge', 'Kiến thức'], ['report', 'Báo cáo tuần'], ['ask', 'Hỏi Nhịp'], ['log', 'Nhật ký'], ['demo', 'Kịch bản demo'], ['settings', 'Cài đặt và kết nối']
 ];
 function navHtml() {
@@ -52,8 +52,8 @@ function connHtml() {
   const queued = (S.outbox || []).filter((o) => o.status === 'queued').length;
   const rows = [
     ['Zalo Bot', z.ok ? 'ok' : 'bad', z.ok ? 'ổn' : z.code === 'NO_TOKEN' ? 'chưa có token' : 'lỗi'],
-    ['Nhóm Zalo', S.bot && S.bot.groupId ? 'ok' : 'warn', S.bot && S.bot.groupId ? 'ổn' : 'chưa nối'],
-    ['Gemini', g.ok ? 'ok' : 'warn', g.ok ? 'ổn' : g.code === 'NO_KEY' ? 'không dùng' : 'đang nghỉ'],
+    ['Nhóm Zalo', S.bot && S.bot.groupId ? 'ok' : '', S.bot && S.bot.groupId ? 'ổn' : 'tuỳ chọn'],
+    ['Gemini', g.ok ? 'ok' : 'warn', g.ok ? 'ổn' : g.code === 'NO_KEY' ? 'chưa có key' : g.code === 'DAILY_QUOTA' || g.code === 429 ? 'tạm nghỉ' : 'lỗi key'],
     ['Email', e.ok ? 'ok' : 'warn', e.ok ? 'ổn' : 'chưa cài']
   ];
   return '<a class="cnhead" href="#settings">Kết nối</a>' + rows.map(([n, cls, t]) => '<a class="cn" href="#settings"><span>' + n + '</span><b class="' + cls + '">' + t + '</b></a>').join('') +
@@ -386,7 +386,7 @@ function drawTask() {
     (t.blockReason && t.status === 'blocked' ? '<div class="banner err" style="margin-top:10px">Vướng: ' + h(t.blockReason) + '</div>' : '') +
     '<div class="form" style="margin-top:14px"><label>Người làm<select id="dPerson">' + S.people.map((x) => '<option value="' + x.id + '"' + (x.id === t.personId ? ' selected' : '') + '>' + h(x.name) + ' · ' + h(roleLabel(x.role)) + '</option>').join('') + '</select></label><label>Hạn<input type="datetime-local" id="dDue" value="' + toLocal(t.due) + '"></label></div>' +
     '<div class="row" style="margin-top:10px"><button data-act="tReassign">Giao lại</button><button data-act="tDue">Đổi hạn</button><button data-act="tRemind">Nhắc ngay</button>' + (t.status !== 'done' ? '<button class="pri" data-act="tDone">Đánh dấu xong</button>' : '') + '<button class="danger" data-act="tCancel">Huỷ việc</button></div>' +
-    (t.deps.length ? '<p class="meta">Làm sau khi xong: ' + t.deps.join(', ') + '</p>' : '') +
+    outputBox(t) + (t.deps.length ? '<p class="meta">Làm sau khi xong: ' + t.deps.join(', ') + '</p>' : '') +
     '<div class="row" style="margin-top:10px">' + roleChip(t.role) + '<span class="meta">' + (t.effort || 30) + ' phút công · gửi qua: ' + h(t.deliveredVia === 'none' || !t.deliveredVia ? 'chưa có kênh (chưa đăng ký Zalo)' : t.deliveredVia.replace('dm', 'Zalo riêng').replace('group', 'nhóm Zalo').replace('+mail', ' + email')) + '</span><button class="sm" data-act="previewMail">Xem email gửi kèm</button></div>' +
     (() => { const k = SOP.knowFor(t); return '<div class="kcard" style="--rc:' + (RC[t.role] || '#999') + ';margin-top:12px;box-shadow:none"><h4>Cách làm và kiến thức gửi kèm cho ' + h(p.name) + '</h4><div class="lb">Các bước</div><ol>' + SOP.guideFor(t).map((g) => '<li>' + h(g) + '</li>').join('') + '</ol>' + (k.why ? '<div class="lb">Vì sao quan trọng</div><div>' + h(k.why) + '</div>' : '') + (k.terms.length ? '<div class="lb">Thuật ngữ</div><ul>' + k.terms.map((x) => '<li>' + h(x) + '</li>').join('') + '</ul>' : '') + (k.mistakes.length ? '<div class="lb bad">Lỗi hay gặp</div><ul class="bad">' + k.mistakes.map((x) => '<li>' + h(x) + '</li>').join('') + '</ul>' : '') + '</div>'; })() +
     '<h2 style="margin-top:16px">Mô phỏng tin Zalo của ' + h(p.name) + '</h2><p class="hint" style="margin-top:-6px">Dùng khi demo không có điện thoại. Đi qua đúng đường xử lý như tin thật, nhật ký ghi là mô phỏng.</p><div class="row"><button class="sm" data-act="sim" data-p="' + p.id + '" data-text="nhận">"nhận"</button><button class="sm" data-act="sim" data-p="' + p.id + '" data-text="xong ' + t.code + '">"xong ' + t.code + '"</button><button class="sm" data-act="sim" data-p="' + p.id + '" data-text="vướng ' + t.code + ' khách chưa gửi thông tin">"vướng…"</button><button class="sm" data-act="sim" data-p="' + p.id + '" data-text="gia hạn ' + t.code + ' 17h mai">"gia hạn…"</button></div>' +
@@ -687,12 +687,12 @@ VIEWS.settings = () => {
   return '<div><h1>Cài đặt và kết nối</h1><p class="sub">Khoá lưu trên máy chủ Nhịp và không bao giờ hiện lại trên trang. Mỗi kết nối chạy độc lập: Gemini lỗi thì Nhịp vẫn đọc booking và nhắc việc bằng quy tắc; Zalo lỗi thì tin xếp hàng và tự gửi lại.</p></div>' +
     '<section class="card"><h2>Trạng thái <button class="sm" data-act="recheck">Kiểm tra lại</button></h2><table><tbody>' + stat('Zalo Bot', ST.zalo) + stat('Gemini', ST.gemini) + stat('Email', ST.email) + '<tr><td><b>Máy chủ</b></td><td>' + (c.found ? '<span class="zl ok">đã đọc</span> ' : '<span class="zl no">chưa có</span> ') + '<span class="meta">' + h((c.report || []).join(' · ')) + '</span></td></tr>' + vercelRow() + '</tbody></table></section>' +
     '<section class="card"><h2>Khoá kết nối</h2><p class="hint" style="margin-top:-6px">Dán khoá rồi bấm Lưu. Khoá lưu trên máy chủ, trang chỉ biết là đã có hay chưa. Có thể đặt sẵn trong Environment Variables của Vercel. Không chụp màn hình khi đang hiện khoá.</p><div class="form">' +
-    '<label>Zalo Bot Token <span class="meta">(' + src('botToken') + ')</span><input type="password" id="kTok" autocomplete="off" placeholder="dán token mới để thay"></label>' +
-    '<label>Gemini API key <span class="meta">(' + src('geminiKey') + ')</span><input type="password" id="kGem" autocomplete="off" placeholder="không bắt buộc"></label>' +
+    '<label>Zalo Bot Token <span class="meta">(' + src('botToken') + ')</span><input type="text" class="secret" id="kTok" name="nhip-kTok" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="dán token mới để thay"></label>' +
+    '<label>Gemini API key <span class="meta">(' + src('geminiKey') + ')</span><input type="text" class="secret" id="kGem" name="nhip-kGem" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="không bắt buộc"></label>' +
     '<label>URL Apps Script gửi email <span class="meta">(' + src('emailScriptUrl') + ')</span><input id="kUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>' +
-    '<label>Mã bí mật email <span class="meta">(' + src('emailSecret') + ')</span><input type="password" id="kSec" autocomplete="off"></label></div>' +
+    '<label>Mã bí mật email <span class="meta">(' + src('emailSecret') + ')</span><input type="text" class="secret" id="kSec" name="nhip-kSec" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore></label></div>' +
     '<div class="row" style="margin-top:10px"><button class="pri" data-act="saveKeys">Lưu và kiểm tra</button><input id="testTo" placeholder="email nhận thử" style="max-width:240px"><button data-act="testEmail">Gửi email thử</button></div></section>' +
-    vercelCard() + '<section class="card"><h2>Khi Gemini hết hạn mức</h2><ol class="steps"><li>Không cần làm gì để demo: đọc booking, chia việc, nhắc hạn, sự cố, hỏi "có gì bất ổn" đều chạy bằng quy tắc. Nhịp tự nghỉ Gemini vài giờ khi hết hạn mức ngày.</li><li>Gói Google AI Plus/Pro chỉ tăng hạn mức trong giao diện AI Studio, không tăng hạn mức cho API key.</li><li>Muốn dùng Gemini ổn định: vào AI Studio, bật thanh toán (Cloud Billing) cho project của key, trả theo lượt gọi. Nhịp dùng model flash-lite, gọi rất ít (chỉ câu hỏi lạ, email tự do, ảnh thẻ).</li><li>Hạn mức ngày tự đặt lại sau nửa đêm giờ Thái Bình Dương (khoảng 15 giờ chiều giờ Việt Nam).</li></ol></section>' +
+    vercelCard() +
     '<section class="card"><h2>Mức tự chủ và lịch nhắc</h2><div class="form">' + tog('autoAssign', 'Tự giao việc ngay khi lập xong kế hoạch (tắt: chờ trưởng nhóm duyệt)') + tog('emailOn', 'Gửi email kèm hướng dẫn khi giao việc và khi đến hạn') +
     num('remindBeforeH', 'Nhắc trước hạn (giờ)') + num('ackAfterH', 'Nhắc xác nhận nếu chưa nhận việc sau (giờ)') + num('escalateAfterH', 'Báo trưởng nhóm khi quá hạn (giờ)') + num('digestHour', 'Giờ gửi tóm tắt cuối ngày') + num('detFreeDays', 'Số ngày miễn phí lưu cont rỗng (DET) theo hợp đồng hãng tàu') + tog('customerUpdates', 'Soạn sẵn tin cập nhật cho khách sau các mốc: nộp SI, hạ bãi, draft B/L') +
     tog('groupFallback', 'Ai chưa đăng ký Zalo riêng thì nhắn trong nhóm') + tog('demoTags', 'Chế độ demo: một điện thoại đóng nhiều vai bằng thẻ [Tên]') +

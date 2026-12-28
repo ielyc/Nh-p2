@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Việc của tôi · Nhịp</title>
+<link rel="icon" href="/icons/icon48.png">
+<style>
+:root{--navy:#13213d;--wine:#8a1c2b;--ink:#1c2433;--mute:#5b6577;--line:#e3e6ec;--bg:#f5f3ef;--ok:#1f7a4d;--warn:#9a5b00;--bad:#a32d2d;--sub:#5a32a8}
+*{box-sizing:border-box}html,body{margin:0;overflow-x:clip}
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:18px 18px 16px}
+header b{font-size:20px}header small{display:block;color:#c9d1e3;font-size:13px}
+main{max-width:720px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+.card h3{margin:2px 0 6px;font-size:16px}
+.meta{color:var(--mute);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:#eef1f6;color:var(--navy)}
+.pill.late{background:#fbe9ea;color:var(--bad)}.pill.ok{background:#e4f4ec;color:var(--ok)}.pill.sub{background:#efe9fb;color:var(--sub)}.pill.warn{background:#fdf1dc;color:var(--warn)}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+button.pri{background:var(--wine);border-color:var(--wine);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #9bb3e6;outline-offset:1px}
+button[disabled]{opacity:.55;cursor:default}
+input,textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+textarea{min-height:64px}
+.form{display:grid;gap:8px;margin-top:10px}
+.ver{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px;font-size:14px}
+.ver div{margin:3px 0}
+.banner{border-radius:10px;padding:10px 12px;margin:0 0 12px;font-weight:600}
+.banner.ok{background:#e4f4ec;color:var(--ok)}.banner.err{background:#fbe9ea;color:var(--bad)}
+details summary{cursor:pointer;color:var(--mute);font-size:13px;margin-top:8px}
+ol{margin:6px 0 0 18px;padding:0}
+.empty{color:var(--mute);text-align:center;padding:24px}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+</style>
+</head>
+<body>
+<header><b id="who">Nhịp</b><small id="sub">Trang việc của tôi</small></header>
+<main>
+  <div id="msg" aria-live="polite"></div>
+  <div id="app"><p class="empty">Đang tải việc của bạn</p></div>
+</main>
+<script>
+(function () {
+  var token = new URLSearchParams(location.search).get('t') || '';
+  var V = null, busy = false;
+  function h(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function dur(ms) { var m = Math.round(Math.abs(ms) / 60000), d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60), mm = m % 60; return (d ? d + ' ngày ' : '') + (hh ? hh + ' giờ ' : '') + (!d && mm ? mm + ' phút' : '').trim() || '0 phút'; }
+  function msg(t, cls) { document.getElementById('msg').innerHTML = t ? '<div class="banner ' + cls + '">' + h(t) + '</div>' : ''; }
+  var ST = { waiting: ['Chờ bước trước', ''], todo: ['Chưa nhận', 'warn'], accepted: ['Đang làm', ''], blocked: ['Đang vướng', 'late'], done: ['Đã duyệt xong', 'ok'] };
+  var VS = { pending: 'chờ duyệt', approved: 'đã duyệt', returned: 'bị trả lại', superseded: 'hết hiệu lực' };
+  function card(t) {
+    var pend = t.versions.some(function (v) { return v.status === 'pending'; });
+    var st = pend ? ['Đã nộp, chờ duyệt', 'sub'] : (ST[t.status] || [t.status, '']);
+    var slack = t.slack == null ? '' : (t.slack < 0 ? '<span class="pill late">thiếu ' + dur(t.slack) + '</span>' : '<span class="pill">dư ' + dur(t.slack) + '</span>');
+    var out = '<div class="card" id="c-' + t.id + '"><div class="row"><b>' + h(t.code) + '</b>' + (t.ship ? '<span class="meta">lô ' + h(t.ship) + '</span>' : '') + '<span class="pill ' + st[1] + '">' + st[0] + '</span>' + slack + '</div>' +
+      '<h3>' + h(t.title) + '</h3><div class="meta">Hạn ' + h(t.dueText) + (t.needsReview ? ' · cần nộp ' + h(t.output) + ' để trưởng nhóm duyệt' : '') + '</div>' +
+      (t.blockReason ? '<div class="meta" style="color:var(--bad)">Vướng: ' + h(t.blockReason) + '</div>' : '');
+    if (t.status !== 'done') {
+      if (t.status === 'waiting') out += '<p class="meta">Chờ ' + h(t.deps.join(', ')) + ' xong rồi mới tới lượt bạn.</p>';
+      else {
+        out += '<div class="row" style="margin-top:10px">' + (t.status === 'todo' ? '<button class="pri" data-a="accept" data-id="' + t.id + '">Nhận việc</button>' : '') + '</div>' +
+          '<div class="form"><label class="meta" for="n-' + t.id + '">' + (t.needsReview ? 'Ghi chú bản nộp (đã sửa gì, khớp chứng từ nào)' : 'Ghi chú kết quả (không bắt buộc)') + '</label><textarea id="n-' + t.id + '"></textarea>' +
+          '<label class="meta" for="l-' + t.id + '">Link file (Google Drive, Zalo Cloud)</label><input id="l-' + t.id + '" inputmode="url" placeholder="https://">' +
+          '<div class="row"><button class="pri" data-a="submit" data-id="' + t.id + '">' + (t.needsReview ? 'Nộp bản ' + (t.versions.filter(function (v) { return v.status !== 'superseded'; }).length + 1) : 'Báo xong') + '</button><button data-a="blocked" data-id="' + t.id + '">Báo vướng (ghi lý do ở ô trên)</button></div></div>';
+      }
+    }
+    if (t.versions.length) out += '<div class="ver"><b>Các bản đã nộp</b>' + t.versions.slice().reverse().map(function (v) { return '<div>Bản ' + v.v + ' · ' + h(v.at) + ' · <b>' + (VS[v.status] || v.status) + '</b>' + (v.reviewedBy ? ' (' + h(v.reviewedBy) + ')' : '') + (v.reason ? '<br><span style="color:var(--bad)">Lý do trả lại: ' + h(v.reason) + '</span>' : '') + (v.note ? '<br><span class="meta">' + h(v.note) + '</span>' : '') + (v.link ? '<br><a href="' + h(v.link) + '" target="_blank" rel="noopener">Mở file</a>' : '') + '</div>'; }).join('') + '</div>';
+    if (t.steps && t.steps.length) out += '<details><summary>Cách làm</summary><ol>' + t.steps.map(function (s) { return '<li>' + h(s) + '</li>'; }).join('') + '</ol></details>';
+    return out + '</div>';
+  }
+  function render() {
+    if (!V) return;
+    document.getElementById('who').textContent = V.name + ' · ' + V.role;
+    document.getElementById('sub').textContent = 'Việc của bạn, xếp theo thời gian dư (làm việc ít dư nhất trước). Cập nhật lúc ' + V.now;
+    document.getElementById('app').innerHTML = (V.open.length ? V.open.map(card).join('') : '<div class="card empty">Bạn chưa có việc nào đang mở.</div>') +
+      (V.done.length ? '<h3 style="margin:18px 4px 8px">Đã xong gần đây</h3>' + V.done.map(card).join('') : '');
+  }
+  function load() {
+    if (!token) { document.getElementById('app').innerHTML = '<div class="card empty">Link thiếu mã. Nhắn "link" cho bot Nhịp trên Zalo để lấy link riêng của bạn.</div>'; return; }
+    fetch('/api/me?t=' + encodeURIComponent(token)).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) { document.getElementById('app').innerHTML = '<div class="card empty">' + h(j.error) + '</div>'; return; }
+      var typing = document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName) && document.activeElement.value;
+      V = j.view; if (!typing) render();
+    }).catch(function () { msg('Chưa kết nối được máy chủ Nhịp. Kiểm tra mạng rồi tải lại trang.', 'err'); });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b || busy) return;
+    var id = b.dataset.id, a = b.dataset.a;
+    var note = (document.getElementById('n-' + id) || {}).value || '', link = ((document.getElementById('l-' + id) || {}).value || '').trim();
+    if (a === 'blocked' && !note.trim()) { msg('Ghi lý do vướng vào ô ghi chú trước', 'err'); document.getElementById('n-' + id).focus(); return; }
+    if (link && !/^https?:\/\//.test(link)) { msg('Link file phải bắt đầu bằng https://', 'err'); return; }
+    busy = true; b.disabled = true; msg('');
+    fetch('/api/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: a, taskId: id, note: note, link: link }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { busy = false; if (j.view) { V = j.view; render(); } msg(j.ok ? (j.reply || 'Đã ghi') : j.error, j.ok ? 'ok' : 'err'); scrollTo(0, 0); })
+      .catch(function () { busy = false; b.disabled = false; msg('Chưa gửi được, kiểm tra mạng rồi bấm lại.', 'err'); });
+  });
+  load(); setInterval(function () { if (document.visibilityState === 'visible' && !busy) load(); }, 20000);
+})();
+</script>
+</body>
+</html>

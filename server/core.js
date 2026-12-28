@@ -84,7 +84,7 @@ async function flush() {
       const now = Date.now();
       const due = S.outbox.filter((o) => o.status === 'queued' && o.nextAt <= now).slice(0, 10);
       for (const o of due) {
-        if (o.kind === 'email' && !k.emailUrl) { S.outbox = S.outbox.filter((x) => x.id !== o.id); if (!S.__mailSkipLogged) { E.log(S, 'send', 'Bỏ qua email vì chưa cài link Apps Script email (trang Cài đặt). Tin Zalo vẫn gửi bình thường.'); S.__mailSkipLogged = true; } continue; }
+        if (o.kind === 'email' && !k.emailUrl) { S.outbox = S.outbox.filter((x) => x.id !== o.id); continue; } // chưa cài email: bỏ qua, Zalo vẫn gửi
         const r = o.kind === 'zalo' ? await net.zaloSend(k.token, o.chatId, o.text) : await net.email({ url: k.emailUrl, secret: k.emailSecret, to: o.to, subject: o.subject, html: o.html, text: o.text, attachments: o.attachments });
         if (o.kind === 'zalo') await setStatus('zalo', r.ok ? { ok: true, name: (((await store.get('status')) || {}).zalo || {}).name } : { ok: false, code: r.error.code, msg: r.error.message });
         else await setStatus('email', r.ok ? { ok: true, remaining: r.remaining } : { ok: false, code: r.error.code, msg: r.error.message });
@@ -99,7 +99,6 @@ async function flush() {
           else o.nextAt = Date.now() + Math.min(60e3 * 2 ** o.tries, 15 * 60e3);
         }
       }
-      delete S.__mailSkipLogged;
       const ks = Object.keys(S.sent); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach((x) => delete S.sent[x]);
       return due.length;
     });
@@ -145,8 +144,18 @@ async function incoming(u) {
   const out = await txn(async (S) => {
     if (S.seen.includes(mid)) return { dup: true };
     S.seen.push(mid); if (S.seen.length > 300) S.seen.splice(0, S.seen.length - 300);
+    const a0 = actorFor(S, u);
+    if (a0 && /^(link|trang|trang cua toi|trang viec|link trang)$/.test(U.norm(msg.text || '').replace(/@\S+(\s+(ai|agent|nhip|bot))*/g, '').trim())) {
+      const l = await meLink(S, a0);
+      E.toChat(S, msg.chat.id, l ? 'Trang việc của ' + a0.name + ' (chỉ bạn mở, đừng gửi cho người khác):\n' + l + '\nTrên trang này bạn nhận việc, nộp bản kèm link file, báo vướng.' : 'Trưởng nhóm cần mở trang quản lý Nhịp một lần để Nhịp biết địa chỉ web.');
+      return { linked: true };
+    }
     const o = E.handleUpdate(S, u);
-    if (o.reply && o.chatId) E.toChat(S, o.chatId, o.reply);
+    if (o.reply && o.chatId) {
+      let reply = o.reply;
+      if (/^Đã đăng ký/.test(reply)) { const a1 = actorFor(S, u); const l = a1 ? await meLink(S, a1) : ''; if (l) reply += '\n\nTrang việc riêng của bạn: ' + l; }
+      E.toChat(S, o.chatId, reply);
+    }
     const a = actorFor(S, u);
     return Object.assign(o, { actorId: a ? a.id : null, group: msg.chat.chat_type === 'GROUP' });
   });
@@ -171,7 +180,11 @@ async function poll() {
   let n = 0;
   for (let i = 0; i < 10; i++) {
     const r = await net.zaloUpdates(k.token, 0);
-    if (!r.ok) { await setStatus('zalo', { ok: false, code: r.error.code, msg: r.error.message }); break; }
+    if (!r.ok) {
+      // Zalo không cho hỏi tin khi bot đang đặt webhook: nghĩa là webhook đang bật, không phải lỗi
+      if (/webhook/i.test(r.error.message) || r.error.code === 409) { if (!info.secret) await setStatus('zalo', { ok: false, code: 'WEBHOOK_LOST', msg: 'Bot đang bật webhook nhưng Nhịp chưa có mã bí mật (có thể do chưa gắn Upstash). Bấm "Nối webhook Zalo" ở trang Cài đặt.' }); break; }
+      await setStatus('zalo', { ok: false, code: r.error.code, msg: r.error.message }); break;
+    }
     if (!r.updates.length) break;
     for (const u of r.updates) { await incoming(u); n++; }
   }
@@ -185,6 +198,47 @@ async function cycle(force) {
   await flush();
   if (await poll()) { await txn(async (S) => { E.tick(S); }); await flush(); }
   return true;
+}
+
+// ---------- trang việc của từng nhân viên ----------
+const personToken = (S, p) => crypto.createHash('sha256').update('nhip-me|' + S.regCode + '|' + p.id).digest('hex').slice(0, 16);
+async function hostUrl() { const h = await store.get('host'); return h ? 'https://' + h : ''; }
+async function meLink(S, p) { const h = await hostUrl(); return h ? h + '/me.html?t=' + personToken(S, p) : ''; }
+const byToken = (S, t) => S.people.find((p) => t && personToken(S, p) === t) || null;
+const OPEN_ = ['waiting', 'todo', 'accepted', 'blocked'];
+function meView(S, p) {
+  const now = E.clock(S);
+  const mine = S.tasks.filter((t) => t.personId === p.id && t.status !== 'cancelled');
+  const open = E.bySlack(S, mine.filter((t) => OPEN_.includes(t.status)));
+  const done = mine.filter((t) => t.status === 'done').sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 5);
+  const card = (t) => { const sh = S.shipments.find((x) => x.id === t.shipmentId); const k = N.SOP.knowFor ? N.SOP.knowFor(t) : null; return { id: t.id, code: t.code, title: t.title, ship: sh ? sh.code : '', status: t.status, due: t.due, dueText: U.when(t.due), slack: OPEN_.includes(t.status) ? E.slackMs(S, t) : null, needsReview: E.needsReview(t), output: E.outputName(t), versions: (t.versions || []).map((v) => ({ v: v.v, at: U.stamp(v.at), by: v.by, note: v.note, link: v.link, status: v.status, reason: v.reason || '', reviewedBy: v.reviewedBy || '' })), blockReason: t.status === 'blocked' ? t.blockReason || '' : '', deps: t.deps || [], steps: (k && k.steps) || t.steps || [], docs: t.docs || [] }; };
+  return { name: p.name, role: (N.SOP.ROLES[p.role] || {}).label || p.role, now: U.when(now), open: open.map(card), done: done.map(card), plan: E.planText(S, p) };
+}
+async function me(token, body) {
+  if (!token) return { status: 400, body: { ok: false, error: 'Thiếu mã trang' } };
+  if (body && body.action) {
+    const out = await txn(async (S) => {
+      const p = byToken(S, token); if (!p) return { error: 'Link không còn hiệu lực. Nhắn "link" cho bot để lấy link mới.' };
+      const t = S.tasks.find((x) => x.id === body.taskId && x.personId === p.id); if (!t) return { error: 'Việc này không còn giao cho bạn' };
+      const note = String(body.note || '').slice(0, 300), link = String(body.link || '').trim();
+      if (body.action === 'accept') return { reply: E.handleText(S, { chatId: null, fromName: p.name, text: 'nhận ' + t.code, channel: 'trang cá nhân' }).reply };
+      if (body.action === 'blocked') { if (!note) return { error: 'Ghi lý do vướng để Nhịp báo đúng người' }; return { reply: E.handleText(S, { chatId: null, fromName: p.name, text: 'vướng ' + t.code + ' ' + note, channel: 'trang cá nhân' }).reply }; }
+      if (body.action === 'submit') {
+        if (!OPEN_.includes(t.status) || t.status === 'waiting') return { error: 'Việc này chưa tới lượt hoặc đã xong' };
+        if (E.needsReview(t)) { if (!note && !link) return { error: 'Ghi chú bản nộp hoặc dán link file để người duyệt kiểm tra' }; const v = E.submitOutput(S, t, p.name, note, link); delete S.__subm; return { reply: 'Đã nộp ' + E.outputName(t) + ' bản ' + v.v + '. Trưởng nhóm sẽ duyệt hoặc trả lại kèm lý do.' }; }
+        const r = E.handleText(S, { chatId: null, fromName: p.name, text: 'xong ' + t.code + (note ? ' ' + note : ''), channel: 'trang cá nhân' });
+        if (link || note) t.history.push({ at: E.clock(S), text: 'Kết quả: ' + [note, link].filter(Boolean).join(' · ') });
+        return { reply: r.reply };
+      }
+      return { error: 'Thao tác không hợp lệ' };
+    });
+    await flush();
+    const S2 = await loadState(); const p2 = byToken(S2, token);
+    return { status: 200, body: Object.assign({ ok: !out.error }, out, p2 ? { view: meView(S2, p2) } : {}) };
+  }
+  const S = await loadState(); const p = byToken(S, token);
+  if (!p) return { status: 404, body: { ok: false, error: 'Link không còn hiệu lực. Nhắn "link" cho bot Nhịp để lấy link mới.' } };
+  return { status: 200, body: { ok: true, view: meView(S, p) } };
 }
 
 // ---------- mật khẩu trang quản lý ----------
@@ -292,11 +346,38 @@ const CMD = {
     await flush(); return r;
   },
   async moveCutoff({ shipId, anchor, when }) { const r = await txn(async (S) => { const sh = S.shipments.find((x) => x.id === shipId); return sh ? { moved: E.moveCutoff(S, sh, anchor, when, mgrName(S)) } : { error: 'Không thấy lô' }; }); await flush(); return r; },
-  async people({ list }) { return txn(async (S) => { const keep = {}; S.people.forEach((p) => (keep[p.id] = p)); S.people = list.filter((p) => p.name).map((p) => Object.assign(keep[p.id] || { id: U.uid(), chatId: null, aliases: [] }, { name: p.name.trim(), role: N.SOP.ROLES[p.role] ? p.role : 'ops', email: (p.email || '').trim() })); E.log(S, 'people', 'Cập nhật danh sách nhân sự (' + S.people.length + ' người)'); return {}; }); },
+  async people({ list }) {
+    const r = await txn(async (S) => {
+      const keep = {}; S.people.forEach((p) => (keep[p.id] = p));
+      S.people = list.filter((p) => p.name).map((p) => Object.assign(keep[p.id] || { id: U.uid(), chatId: null, aliases: [] }, { name: p.name.trim(), role: N.SOP.ROLES[p.role] ? p.role : 'ops', email: (p.email || '').trim() }));
+      const gone = Object.values(keep).filter((p) => !S.people.some((x) => x.id === p.id));
+      let moved = 0;
+      for (const g of gone) {
+        // Người đã xoá: huỷ tin và email còn trong hàng đợi, chuyển việc đang mở cho người cùng vai trò ít việc nhất
+        S.outbox = S.outbox.filter((o) => !(o.status === 'queued' && ((g.chatId && o.chatId === g.chatId) || (g.email && o.to === g.email))));
+        S.tasks.filter((t) => t.personId === g.id && ['waiting', 'todo', 'accepted', 'blocked'].includes(t.status)).forEach((t) => {
+          const n = E.pickForRole(S, t.role, null, g.id) || E.manager(S);
+          if (!n) return;
+          t.personId = n.id; t.rem = {}; t.history.push({ at: E.clock(S), text: 'Chuyển từ ' + g.name + ' (đã rời đội) sang ' + n.name });
+          if (t.status !== 'waiting') E.dm(S, n.id, 'Bạn nhận thêm ' + t.code + ' · ' + t.title + ' (hạn ' + U.when(t.due) + ') vì ' + g.name + ' không còn trong đội.', 'handover-gone:' + t.id + ':' + n.id);
+          moved++;
+        });
+        E.log(S, 'people', 'Xoá ' + g.name + ' khỏi đội: huỷ tin chờ gửi' + (moved ? ', chuyển ' + moved + ' việc đang mở cho người cùng vai trò' : ''));
+      }
+      E.log(S, 'people', 'Cập nhật danh sách nhân sự (' + S.people.length + ' người)');
+      return { moved };
+    });
+    await flush(); return r;
+  },
   async unregister({ id }) { return txn(async (S) => { const p = S.people.find((x) => x.id === id); if (p) { p.chatId = null; p.groupUid = null; E.log(S, 'people', 'Huỷ đăng ký Zalo của ' + p.name); } return {}; }); },
   async settings({ values }) { return txn(async (S) => { Object.assign(S.settings, values, { readGroup: false }); E.log(S, 'settings', 'Cập nhật cài đặt'); return {}; }); },
   async saveKeys({ values }) {
     const k = (await store.get('keys')) || {};
+    const clean = (v) => String(v || '').trim().replace(/\s+/g, '');
+    const v0 = values || {};
+    if (clean(v0.botToken) && !/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(clean(v0.botToken))) return { error: 'Bot Token không đúng dạng (phải là một dãy số, dấu hai chấm, rồi một chuỗi dài). Có thể trình duyệt đã tự điền mật khẩu vào ô này: xoá ô rồi dán lại token từ Zalo Bot Creator.' };
+    if (clean(v0.geminiKey) && clean(v0.geminiKey).length < 25) return { error: 'Gemini key quá ngắn, kiểm tra lại (key mới thường bắt đầu bằng AQ. hoặc AIza).' };
+    if (clean(v0.emailScriptUrl) && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(clean(v0.emailScriptUrl))) return { error: 'Link email phải có dạng https://script.google.com/macros/s/.../exec' };
     for (const [name, v] of Object.entries(values || {})) { if (!['botToken', 'geminiKey', 'emailScriptUrl', 'emailSecret', 'geminiModel'].includes(name)) continue; const c = String(v || '').trim().replace(/\s+/g, ''); if (c) k[name] = c; }
     await store.set('keys', k);
     net.resetModels();
@@ -312,6 +393,8 @@ const CMD = {
   async reset({ keepPeople }) { return txn(async (S) => { const f = fresh(); if (keepPeople) f.people = S.people; f.bot = S.bot; f.settings = S.settings; f.regCode = S.regCode; f.rev = S.rev; Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, f); E.log(S, 'settings', 'Xoá dữ liệu demo, bắt đầu lại'); return {}; }); },
   async importData({ data }) { if (!data || data.v !== 2) return { error: 'File sao lưu không đúng định dạng Nhịp' }; await txn(async (S) => { const rev = S.rev; Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, migrate(data), { rev }); }); return {}; },
   // ---- riêng bản Vercel ----
+  async submitOutput({ taskId, note, link }) { const r = await txn(async (S) => { const t = S.tasks.find((x) => x.id === taskId); if (!t) return { error: 'Không thấy việc' }; if (!E.needsReview(t)) return { error: 'Việc này không cần duyệt bản, bấm Đánh dấu xong' }; if (!note && !link) return { error: 'Ghi chú bản nộp hoặc dán link file' }; const v = E.submitOutput(S, t, (S.people.find((p) => p.id === t.personId) || {}).name, note, link); delete S.__subm; return { v: v.v }; }); await flush(); return r; },
+  async staffLinks() { const S = await loadState(); const out = []; for (const p of S.people) out.push({ id: p.id, name: p.name, url: await meLink(S, p) }); return { links: out }; },
   async addCost({ shipmentId, amount, desc, customerOk }) { const r = await txn(async (S) => E.addCost(S, { shipmentId, amount: +amount || U.parseMoney(String(amount)), desc, by: mgrName(S), customerOk: !!customerOk })); await flush(); return r.error ? r : { ok: true }; },
   async closeShipment({ shipmentId, level }) { return txn(async (S) => E.closeShipment(S, shipmentId, level, mgrName(S))); },
   async webInfo(_, ctx) { return { info: await info(ctx) }; },
@@ -342,8 +425,11 @@ async function info(ctx) {
 }
 
 // ---------- điểm vào ----------
+const NEED_STORE = () => !!process.env.VERCEL && store.kind === 'memory' && !process.env.NHIP_ALLOW_MEMORY;
 async function rpc(body, ctx) {
   const { pw, msg = {}, rev } = body || {};
+  if (NEED_STORE()) return { auth: false, needStore: true };
+  if (ctx && ctx.host && !/localhost|127\.0\.0\.1/.test(ctx.host) && (await store.get('host')) !== ctx.host) await store.set('host', ctx.host);
   const a = await store.get('auth');
   if (!a) {
     if (msg.cmd !== 'setPassword') return { auth: false, setup: true };
@@ -366,6 +452,7 @@ async function rpc(body, ctx) {
   return { auth: true, res: Object.assign({ ok: !res.error }, res), rev: S.rev || 0, state: S.rev === rev ? null : S, status: status || {}, manual: { botToken: !!k.token, geminiKey: !!k.gemini, emailScriptUrl: !!k.emailUrl, emailSecret: !!k.emailSecret, src: k.src } };
 }
 async function webhook(headers, body) {
+  if (NEED_STORE()) return { status: 503, body: { ok: false, error: 'Chưa gắn Upstash' } };
   const w = (await store.get('webhook')) || {};
   const got = headers['x-bot-api-secret-token'] || '';
   if (!w.secret || got !== w.secret) return { status: 401, body: { ok: false } };
@@ -374,10 +461,11 @@ async function webhook(headers, body) {
   return { status: 200, body: { ok: true, dup: !!out.dup } };
 }
 async function tick(key, auth) {
+  if (NEED_STORE()) return { status: 503, body: { ok: false, error: 'Chưa gắn Upstash' } };
   const cron = await store.get('cronKey');
   const okKey = (cron && key === cron) || (process.env.CRON_SECRET && auth === 'Bearer ' + process.env.CRON_SECRET);
   if (!okKey) return { status: 401, body: { ok: false } };
   await cycle(true);
   return { status: 200, body: { ok: true, at: Date.now() } };
 }
-module.exports = { rpc, webhook, tick, CMD, loadState, txn, store, incoming, cycle, flush };
+module.exports = { rpc, webhook, tick, me, personToken, CMD, loadState, txn, store, incoming, cycle, flush };
