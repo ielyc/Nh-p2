@@ -1,0 +1,33 @@
+From: Saigon Pacific Lines e-Booking <noreply@spl-demo.example>
+To: export@nhip-demo.example
+Subject: Booking Confirmation SPL7730912 - PACIFIC DAWN 112S - CAT LAI to BUSAN
+Date: Mon, 04 Jan 2027 09:12:00 +0700
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Dear Customer,
+
+Your booking has been CONFIRMED. Please find details below.
+(SAMPLE / MẪU DEMO - Saigon Pacific Lines is a fictional carrier)
+
+Booking Number: SPL7730912
+Shipper Ref: HCM-0415
+Shipper: An Phu Furniture Co., Ltd (fictional)
+Contact Person: Mr. Tuan
+Vessel / Voyage: PACIFIC DAWN 112S
+Port of Loading: CAT LAI, VN
+Port of Discharge: BUSAN, KR
+Equipment: 1 x 20DC
+Container: SPLU4417823
+Commodity: Wooden chairs
+
+Doc Cut-off: 06-JAN-2027 11:00
+VGM Cut-off: 06-JAN-2027 16:00
+Port Cut-off: 07-JAN-2027 10:00
+ETD: 08-JAN-2027 06:00
+
+Empty container release: please present this confirmation at the depot.
+Shipping Instruction amendments after Doc Cut-off will be charged.
+
+Best regards,
+SPL Customer Service (fictional)
