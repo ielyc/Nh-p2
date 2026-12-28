@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhịp · Điều phối forwarder</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/icons/icon48.png">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b13246"/><stop offset="1" stop-color="#6e1826"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#lg)"/><rect x="9" y="15" width="30" height="18" rx="2.5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M8 25h8l3-7 5 14 4-10 2 3h10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Nhịp</b><small>Điều phối lô hàng tự động</small></div></div>
+    <nav id="nav"></nav>
+    <div id="conn" class="conn"></div>
+    <div class="clockbox">
+      <div class="lbl">Giờ của Nhịp</div>
+      <div id="clock" class="clk">--:--</div>
+      <div class="row tight"><button data-act="clock" data-add="7200000">+2 giờ</button><button data-act="clock" data-add="86400000">+1 ngày</button><button data-act="clockReset" class="link">Giờ thật</button></div>
+    </div>
+  </aside>
+  <main>
+    <header class="top"><div id="netbusy" class="netbusy" hidden>Đang đồng bộ</div>
+      <div id="banner" class="banner" hidden></div>
+    </header>
+    <div id="view" class="view"><div class="empty">Đang mở Nhịp</div></div>
+  </main>
+</div>
+<div id="drawer" class="drawer" hidden></div>
+<script src="/shim.js"></script>
+<script src="/lib/util.js"></script>
+<script src="/lib/sop.js"></script>
+<script src="/lib/people.js"></script>
+<script src="/lib/parse.js"></script>
+<script src="/lib/engine.js"></script>
+<script src="/lib/knowledge.js"></script>
+<script src="/lib/ops.js"></script>
+<script src="/lib/flow.js"></script>
+<script src="/app.js"></script>
+<script src="/extra.js"></script>
+</body>
+</html>

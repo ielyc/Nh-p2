@@ -1,0 +1,16 @@
+BEGIN:VCARD
+VERSION:3.0
+FN:Nguyễn Ngọc Trâm
+TITLE:Nhân viên Chứng từ xuất khẩu
+ORG:Nhịp Logistics (mẫu demo)
+EMAIL:tram.docs@nhip-demo.example
+TEL:0909000123
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Lê Quốc Thịnh
+TITLE:Điều độ hiện trường
+ORG:Nhịp Logistics (mẫu demo)
+EMAIL:thinh.ops@nhip-demo.example
+TEL:0909000456
+END:VCARD

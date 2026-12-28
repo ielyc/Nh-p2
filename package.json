@@ -1,0 +1,9 @@
+{
+  "name": "nhip",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Nhịp: AI điều phối lô hàng cho forwarder (bản web trên Vercel)",
+  "engines": {
+    "node": "22.x"
+  }
+}

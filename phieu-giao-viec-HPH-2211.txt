@@ -1,0 +1,19 @@
+PHIẾU GIAO VIỆC LÔ HÀNG XUẤT (MẪU DEMO)
+Công ty: Nhịp Logistics (hư cấu) · Văn phòng Hải Phòng
+Người lập: Cúc Ly · Ngày lập: 04/01/2027
+
+Số job: HPH-2211
+Số booking: HLD5521087
+Khách hàng: Công ty TNHH Dệt May Minh Phát (hư cấu)
+Người liên hệ: Chị Mai
+Tàu / chuyến: HAI PHONG BRIDGE 045N
+Cảng xếp: Hải Phòng (VNHPH)
+Cảng dỡ: Los Angeles (USLAX)
+Loại cont: 2 x 40HC
+Số cont đã cấp: HLDU3348876, HLDU5512906
+Hàng hóa: Quần áo may sẵn, 1.240 thùng
+
+Hạn nộp SI: 9h00 07/01/2027
+Hạn VGM: 15h00 07/01/2027
+Hàng vào cảng trước: 10h00 08/01/2027
+Ngày tàu chạy: 09/01/2027
