@@ -193,6 +193,7 @@ self.N = self.N || {};
       (t.deps || []).forEach((c) => { const d = ts.find((x) => x.code === c); if (d && depth < 20) start = Math.max(start, finish(d, depth + 1)); });
       start = Math.max(start, busy[t.personId] || now);
       if (t.status === 'blocked') start += 4 * H;
+      if (t.simDelay) start += t.simDelay;
       const p = S.people.find((x) => x.id === t.personId); if (p && p.away) start += 8 * H;
       let end = addWork(start, (t.effort || 30) * 1.3);
       if (delay[t.anchor]) end += delay[t.anchor];

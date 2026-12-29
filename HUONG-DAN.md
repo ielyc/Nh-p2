@@ -65,6 +65,14 @@ Mọi trang (cả trang việc riêng của nhân viên) có nút con Nhịp ở
 - **Demo 3 màn**: nút trên thanh trên cùng, bấm một lần cho từng bước trình bày.
 - **Trợ lý Nhịp**: nói bằng micro, đọc to câu trả lời, ra lệnh mở màn hình ("mở bản đồ", "mở 3D", "chạy kiểm thử").
 
+## Nhịp 3.1 có gì mới
+- Sự cố: phần "Mô phỏng và dự báo sự cố" chạy 8 kịch bản (chứng từ trễ, xe trễ, cont hỏng, luồng đỏ, cut-off sớm, người nghỉ, rớt tàu, bão) trên bản sao dữ liệu, cho thấy mốc nào vỡ, lùi bao lâu, ai bị ảnh hưởng, nên làm gì. "Điểm yếu từng lô" tự thử cả 8 kịch bản cho mọi lô đang chạy.
+- Hồ sơ lô 360: bản đồ dùng nền Esri (không cần key), có thanh kéo và nút "Mô phỏng hành trình". Tab 3D có nút "Phát các công đoạn". Tab DEM/DET có "Tự điền từ văn bản": tải booking, hợp đồng hoặc L/C, Nhịp tự điền và ghi câu gốc.
+- Booking có ghi free time hoặc hạn L/C thì Nhịp tự điền ngay khi mở lô.
+- Ngôn ngữ: chọn ở góc phải trên cùng (Việt, English, 中文, 한국어). Trợ lý trả lời theo ngôn ngữ đã chọn (cần Gemini). Trên Zalo nhắn "ngôn ngữ English".
+- Zalo: nhắn tự nhiên, không cần đúng cú pháp; tin nào không phải lệnh đều chuyển cho Gemini.
+- Kiểm chứng và kiểm thử nằm cuối trang Cài đặt và kết nối.
+
 ## Thầy hỏi "AI agent ở đâu?"
 
 Mở trang **AI Agent** trên web. Câu trả lời ngắn: Nhịp tự nhận biết (booking, tin Zalo, giờ cut-off), tự hiểu (quy tắc và Gemini chọn công cụ), tự quyết (ai làm, việc nào ít thời gian dư nhất, mốc nào sẽ trễ), tự hành động (giao việc, nhắn riêng, gửi mail, mở sự cố, dời các việc sau), và chỉ dừng lại để con người duyệt những gì dính tới khách, tiền và trách nhiệm. Bằng chứng nằm ở khung "Nhịp vừa làm gì" và số liệu 24 giờ qua.

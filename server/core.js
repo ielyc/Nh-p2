@@ -126,23 +126,25 @@ async function analyze(text, name) {
 }
 
 // ---------- agent: tin tự do, câu hỏi, tình huống phát sinh ----------
-async function runAgent({ text, actorId, chatId, channel, history, mode }) {
+async function runAgent({ text, actorId, chatId, channel, history, mode, lang }) {
   const k = await keys();
   const ok = k.gemini && (await geminiAllowed());
-  const res = await agent.run({ text, actorId, chatId, channel, history, mode, key: ok ? k.gemini : '', model: k.model, read: loadState, txn, onError: geminiFailed, onOk: (m) => setStatus('gemini', { ok: true, model: m }) });
+  const res = await agent.run({ text, actorId, chatId, channel, history, mode, lang, key: ok ? k.gemini : '', model: k.model, read: loadState, txn, onError: geminiFailed, onOk: (m) => setStatus('gemini', { ok: true, model: m }) });
   return res;
 }
 
 // ---------- trợ lý chat góc phải (trang quản lý và trang việc riêng) ----------
-async function chat({ q, history, actorId, scope }) {
+async function chat({ q, history, actorId, scope, lang }) {
   q = String(q || '').trim().slice(0, 600);
   if (!q) return { answer: 'Bạn muốn hỏi gì? Ví dụ: lô HCM-0412 đến đâu rồi, VGM là gì, hôm nay tôi làm gì trước.', by: 'rules', suggest: [] };
   const hist = (Array.isArray(history) ? history : []).slice(-8).map((m) => ({ role: m.role === 'bot' ? 'model' : 'user', text: String(m.text || '').slice(0, 800) })).filter((m) => m.text);
   const S = await loadState();
   const actor = S.people.find((p) => p.id === actorId) || null;
+  const L = lang || (actor && actor.lang) || 'vi';
   const direct = E.chatDirect(S, q, actor, scope);
-  if (direct) return Object.assign({ by: 'data' }, direct);
-  const r = await runAgent({ text: q, actorId, chatId: null, channel: 'chat', history: hist, mode: scope });
+  if (direct && L === 'vi') return Object.assign({ by: 'data' }, direct);
+  const r = await runAgent({ text: q, actorId, chatId: null, channel: 'chat', history: hist, mode: scope, lang: L });
+  if (direct && r.by !== 'gemini') return Object.assign({ by: 'data' }, direct);
   await flush();
   const S2 = await loadState();
   return { answer: r.text, by: r.by, tools: r.tools, suggest: E.chatSuggest(S2, q, actor, scope) };
@@ -172,7 +174,7 @@ async function incoming(u) {
     const o = E.handleUpdate(S, u);
     if (o.reply && o.chatId) {
       let reply = o.reply;
-      if (/^Đã đăng ký/.test(reply)) { const a1 = actorFor(S, u); const l = a1 ? await meLink(S, a1) : ''; if (l) reply += '\n\nTrang việc riêng của bạn: ' + l; }
+      if (/^Đã đăng ký|Nhịp đã nhận ra bạn là/.test(reply)) { const a1 = actorFor(S, u); const l = a1 ? await meLink(S, a1) : ''; if (l) reply += '\n\nTrang việc riêng của bạn: ' + l; }
       E.toChat(S, o.chatId, reply);
     }
     const a = actorFor(S, u);
@@ -187,7 +189,7 @@ async function incoming(u) {
       if (out.followup.chatId) E.toChat(S, out.followup.chatId, txt);
     });
   } else if (out.followup && out.followup.type === 'ask') {
-    const r = await runAgent({ text: out.followup.text, actorId: out.actorId, chatId: out.followup.chatId, channel: out.group ? 'group' : 'private' });
+    const S9 = await loadState(); const a9 = S9.people.find((p) => p.id === out.actorId); const r = await runAgent({ text: out.followup.text, actorId: out.actorId, chatId: out.followup.chatId, channel: out.group ? 'group' : 'private', mode: a9 && a9.role === 'manager' ? 'manager' : 'staff', lang: a9 && a9.lang });
     await txn(async (S) => { if (out.followup.chatId && r.text) E.toChat(S, out.followup.chatId, r.text); E.log(S, 'ask', 'Agent: "' + out.followup.text.slice(0, 80) + '" → ' + (r.by === 'gemini' ? 'Gemini, ' + r.tools.length + ' thao tác' + (r.tools.length ? ' (' + r.tools.join(', ') + ')' : '') : 'quy tắc')); });
   }
   return out;
@@ -242,7 +244,7 @@ async function me(token, body) {
     const S = await loadState(); const p = byToken(S, token);
     if (!p) return { status: 200, body: { ok: false, error: 'Link không còn hiệu lực. Nhắn "link" cho bot để lấy link mới.' } };
     if (body.action === 'upload') { const r = await files.put({ name: body.name, data: body.data }, HOST); return { status: 200, body: Object.assign({ ok: !r.error }, r) }; }
-    const r = await chat({ q: body.q, history: body.history, actorId: p.id, scope: 'staff' });
+    const r = await chat({ q: body.q, history: body.history, actorId: p.id, scope: 'staff', lang: body.lang });
     return { status: 200, body: Object.assign({ ok: true }, r) };
   }
   if (body && body.action) {
@@ -436,7 +438,27 @@ const CMD = {
     await flush(); return r;
   },
   async uploadFile({ name, data }, ctx) { return files.put({ name, data }, ctx && ctx.host && !/localhost|127\.0\.0\.1/.test(ctx.host) ? 'https://' + ctx.host : ''); },
-  async chat({ q, history }) { const S = await loadState(); return chat({ q, history, actorId: (E.manager(S) || {}).id, scope: 'manager' }); },
+  async chat({ q, history, lang }) { const S = await loadState(); return chat({ q, history, lang, actorId: (E.manager(S) || {}).id, scope: 'manager' }); },
+  async simulateWhatIf({ shipmentId, kind, amount }) { const S = await loadState(); return { sim: E.simulate(S, shipmentId, kind, amount) }; },
+  async ddExtract({ shipmentId, text }) {
+    const S = await loadState(); let x = E.ddExtract(S, text);
+    const k = await keys();
+    if (x.found < 4 && k.gemini && (await geminiAllowed())) {
+      try {
+        const m = await agent.pickModel(k.gemini, k.model);
+        const j = await agent.gem(k.gemini, m, { contents: [{ role: 'user', parts: [{ text: 'Trích từ văn bản hợp đồng / booking / L/C dưới đây các trường (bỏ trống nếu văn bản không ghi, không đoán): freeDet (số ngày miễn phí DET/detention), freeDem (số ngày miễn phí DEM/demurrage), rateDet và rateDem (đơn giá mỗi ngày, đổi ra VND với 1 USD = 25000), lcShipBy (latest shipment date, dạng YYYY-MM-DD), lcExpiry (ngày hết hạn L/C, YYYY-MM-DD). Với mỗi trường có giá trị, trả thêm câu gốc trong văn bản ở src.<tên trường>. Chỉ trả JSON.\n\n' + String(text).slice(0, 12000) }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }, 20000);
+        const t = ((j.candidates || [])[0] || {}).content; const raw = t && t.parts ? t.parts.map((p) => p.text || '').join('') : '';
+        const g = JSON.parse(raw.replace(/^```(json)?|```$/g, ''));
+        ['freeDet', 'freeDem', 'rateDet', 'rateDem'].forEach((f) => { if (x.vals[f] == null && g[f] != null && !isNaN(+g[f])) { x.vals[f] = Math.round(+g[f]); x.src[f] = String((g.src || {})[f] || 'Gemini đọc từ văn bản').slice(0, 160); } });
+        ['lcShipBy', 'lcExpiry'].forEach((f) => { if (x.vals[f] == null && g[f]) { const ms = Date.parse(g[f]); if (ms) { x.vals[f] = ms; x.src[f] = String((g.src || {})[f] || 'Gemini đọc từ văn bản').slice(0, 160); } } });
+        x.found = Object.keys(x.vals).length; x.by = 'gemini';
+      } catch (e) { x.err = 'Gemini chưa đọc được, dùng kết quả quy tắc'; }
+    }
+    if (!x.found) return { error: 'Không tìm thấy free time, phí lưu cont hay hạn L/C trong văn bản này' };
+    const r = await txn(async (S2) => { const sh = S2.shipments.find((y) => y.id === shipmentId); if (!sh) return { error: 'Không thấy lô' }; sh.dd = Object.assign({}, sh.dd || {}, x.vals, { auto: true, src: Object.assign({}, (sh.dd || {}).src || {}, x.src) }); sh.ddNag = {}; sh.timeline.push({ at: E.clock(S2), text: 'Nhịp đọc văn bản, tự điền ' + x.found + ' thông tin free time và L/C' + (x.by === 'gemini' ? ' (có Gemini)' : '') }); return {}; });
+    if (r.error) return r; await flush();
+    return { found: x.found, by: x.by || 'rules', src: x.src };
+  },
   async ackIncident({ id, note }) { const r = await txn(async (S) => E.ackIncident(S, id, mgrName(S), note)); await flush(); return r; },
   async setDD({ shipmentId, vals }) { const r = await txn(async (S) => E.setDD(S, shipmentId, vals || {})); await flush(); return r; },
   async staffLinks() { const S = await loadState(); const out = []; for (const p of S.people) out.push({ id: p.id, name: p.name, url: await meLink(S, p) }); return { links: out }; },

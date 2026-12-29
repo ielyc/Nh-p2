@@ -221,7 +221,7 @@ self.N = self.N || {};
       const cmdLike = ['done', 'blocked', 'progress', 'extend', 'accept', 'register'].includes(r.intent) || r.approveWord || /^(xong|nhận|nhan|vướng|vuong|gia hạn|gia han|nộp|nop|duyệt|duyet|trả|tra|giao|chuyển|huỷ|hủy|huy|dời|doi|việc|viec|đăng ký|dang ky)\b/i.test(raw);
       const special = SOP.detectIncident(raw) || /(nghỉ|nghi phep|ốm|vắng|vang mat|cut-?off|báo cáo tuần|bao cao tuan)/i.test(raw) || (N.P.extractShipment(raw, E.clock(S)) || {}).isShipment;
       const chatty = raw.length >= 28 || /\?/.test(raw) || /\b(sao|the nao|nen|giup|lam gi|hoi|tai sao|vi sao|co nen|duoc khong|bao gio|khi nao|xu ly|tu van|goi y)\b/.test(n);
-      if (!cmdLike && !special && chatty) return { followup: { type: 'ask', text: raw, chatId: args.chatId, asker: actor.name } };
+      if (!cmdLike && !special && (chatty || raw.split(/\s+/).length >= 2)) return { followup: { type: 'ask', text: raw, chatId: args.chatId, asker: actor.name } };
     }
     S.__subm = []; S.__att = { links: E.urlsIn(raw) }; S.__attNote = raw.replace(/https?:\/\/\S+/g, '').replace(/^(xong|nộp|nop)\s+NH-?\d{1,4}\s*/i, '').trim(); delete S.__needFile;
     const out = origText(S, args) || {};

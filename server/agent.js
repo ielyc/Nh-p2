@@ -50,7 +50,9 @@ Cách làm việc:
 Văn phong: tiếng Việt, thân thiện, ngắn (tối đa khoảng 8 dòng), gọi người nhắn bằng tên, xưng Nhịp. Không dùng markdown, không dùng dấu ba chấm; liệt kê bằng gạch đầu dòng "-".`;
 
 const CHAT_ADD = `
-CHẾ ĐỘ KHUNG CHAT TRÊN WEB (người dùng đang hỏi trong ô chat góc phải):
+CHẾ ĐỘ TRÒ CHUYỆN (khung chat trên web hoặc tin Zalo tự do):
+- Hiểu cả cách nói đời thường, viết tắt, không dấu, sai chính tả nhẹ; không bắt người dùng phải nhắn đúng cú pháp. Khi họ muốn làm một việc (báo xong, báo vướng, xin gia hạn, báo sự cố), tự gọi công cụ thay họ.
+- Trên Zalo trả lời gọn, tối đa khoảng 8 dòng.
 - Trả lời như một chuyên viên điều phối giàu kinh nghiệm: đi thẳng vào ý chính ở câu đầu, sau đó mới tới chi tiết.
 - Câu hỏi về lô, việc, người, tiến độ, rủi ro: luôn gọi công cụ (tra_lo, tim_kiem, danh_sach_viec, tong_quan, bao_cao_rui_ro) rồi mới trả lời; nêu mã việc, giờ, tên người cụ thể.
 - Câu hỏi kiến thức: dựa vào mục KIẾN THỨC LIÊN QUAN bên dưới và công cụ tra_kien_thuc; giải thích bằng ví dụ gắn với lô đang chạy nếu hợp; nói rõ khi một con số tuỳ hãng tàu hoặc hợp đồng.
@@ -152,8 +154,8 @@ async function pickModel(key, preferred) {
   if (r && r.ok) { modelCache = { key, m: r.model }; return r.model; }
   return 'gemini-2.5-flash-lite';
 }
-async function gem(key, model, body) {
-  const r = await fetch(GEM + 'models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) });
+async function gem(key, model, body, ms) {
+  const r = await fetch(GEM + 'models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms || 25000) });
   const j = await r.json().catch(() => null);
   if (!r.ok) { const details = (j && j.error && j.error.details) || []; const err = { code: r.status === 429 && /PerDay/i.test(JSON.stringify(details)) ? 'DAILY_QUOTA' : r.status, message: (j && j.error && j.error.message) || 'HTTP ' + r.status }; throw Object.assign(new Error(err.message), { gem: err }); }
   return j;
@@ -167,7 +169,7 @@ function fallback(S, actor, text, mode) {
 }
 
 // Chạy agent. Trả về { text, by: 'gemini' | 'rules', tools: [tên công cụ đã gọi] }
-async function run({ text, actorId, chatId, channel, key, model, read, txn, onError, onOk, history, mode }) {
+async function run({ text, actorId, chatId, channel, key, model, read, txn, onError, onOk, history, mode, lang }) {
   const S = await read();
   const actor = S.people.find((p) => p.id === actorId) || null;
   if (!key) return { text: fallback(S, actor, text, mode), by: 'rules', tools: [] };
@@ -178,8 +180,8 @@ async function run({ text, actorId, chatId, channel, key, model, read, txn, onEr
   contents.push({ role: 'user', parts: [{ text: 'NGỮ CẢNH (dữ liệu thật của Nhịp lúc này):\n' + context(S, actor, channel) + (kb.length ? '\n\nKIẾN THỨC LIÊN QUAN (kho kiến thức của Nhịp):\n' + kb.map((h) => '[' + h.title + ' | ' + h.src + '] ' + h.text).join('\n') : '') + '\n\nTIN NHẮN: ' + text }] });
   const used = [];
   try {
-    for (let round = 0; round < 4; round++) {
-      const j = await gem(key, m, { systemInstruction: { parts: [{ text: SYSTEM + (mode ? CHAT_ADD : '') }] }, contents, tools: [{ functionDeclarations: TOOLS }], toolConfig: { functionCallingConfig: { mode: 'AUTO' } }, generationConfig: { temperature: mode ? 0.4 : 0.3, maxOutputTokens: mode ? 1400 : 900 } });
+    for (let round = 0; round < (mode ? 3 : 4); round++) {
+      const j = await gem(key, m, { systemInstruction: { parts: [{ text: SYSTEM + (mode ? CHAT_ADD : '') + (lang && lang !== 'vi' ? '\nNGÔN NGỮ: trả lời hoàn toàn bằng ' + ({ en: 'tiếng Anh', zh: 'tiếng Trung giản thể', ko: 'tiếng Hàn' }[lang] || 'tiếng Việt') + ', giữ nguyên mã lô, mã việc, số cont.' : '') }] }, contents, tools: [{ functionDeclarations: TOOLS }], toolConfig: { functionCallingConfig: { mode: 'AUTO' } }, generationConfig: { temperature: mode ? 0.4 : 0.3, maxOutputTokens: mode ? 1400 : 900 } }, mode ? 14000 : 25000);
       const cand = j.candidates && j.candidates[0];
       const parts = (cand && cand.content && cand.content.parts) || [];
       const calls = parts.filter((p) => p.functionCall);
@@ -204,4 +206,4 @@ async function run({ text, actorId, chatId, channel, key, model, read, txn, onEr
     return { text: (used.length ? 'Nhịp đã làm: ' + used.join(', ') + '.\n' : '') + fallback(S2, actor, text, mode), by: 'rules', tools: used };
   }
 }
-module.exports = { run, TOOLS, exec, context };
+module.exports = { run, TOOLS, exec, context, pickModel, gem };

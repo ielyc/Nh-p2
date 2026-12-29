@@ -259,7 +259,7 @@ window.nhipReady.then(() => {
     NhipBot.init({
       scope: 'manager', name: m ? m.name : 'bạn',
       suggest: N.E.chatSuggest ? N.E.chatSuggest(S, '', m, 'manager') : ['Có gì đang trễ không?', 'VGM là gì?'],
-      ask: (q, history) => { const ui = window.NhipUI && window.NhipUI(q); if (ui) return Promise.resolve(ui); return send({ cmd: 'chat', q, history }).then((r) => (r && r.ok === false && !r.answer ? { answer: r.error } : r)); },
+      ask: (q, history) => { const ui = window.NhipUI && window.NhipUI(q); if (ui) return Promise.resolve(ui); return send({ cmd: 'chat', q, history, lang: window.NhipLang ? window.NhipLang() : 'vi' }).then((r) => (r && r.ok === false && !r.answer ? { answer: r.error } : r)); },
       onCode: (code) => {
         const t = S.tasks.find((x) => x.code === code);
         if (t) { openTaskId = t.id; drawTask(); return false; }
