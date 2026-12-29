@@ -111,5 +111,48 @@
     draw();
     return { resize: resize, destroy: function () { alive = false; cancelAnimationFrame(raf); if (io) io.disconnect(); if (ro) ro.disconnect(); scene.traverse(function (n) { if (n.geometry) n.geometry.dispose(); }); Object.keys(mats).forEach(function (k) { mats[k].dispose(); }); renderer.dispose(); } };
   }
-  window.NhipScene = { mount: mount, STAGES: STAGES };
+
+  // Sơ đồ đóng hàng 3D: lòng cont theo kích thước thật, từng kiện theo kế hoạch xếp, trọng tâm, phía cửa
+  function loadPlan(el, o) {
+    o = o || {};
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var W = el.clientWidth || 800, Hh = Math.max(320, Math.min(480, Math.round(W * 0.48)));
+    el.style.position = 'relative'; el.style.height = Hh + 'px';
+    var renderer; try { renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch (e) { el.innerHTML = '<div class="empty">Trình duyệt không hỗ trợ WebGL nên chưa hiện được sơ đồ 3D. Các con số bên cạnh vẫn đúng.</div>'; return { resize: function () {}, destroy: function () {} }; }
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, Hh);
+    renderer.domElement.setAttribute('role', 'img'); renderer.domElement.setAttribute('aria-label', 'Sơ đồ đóng hàng 3D trong container');
+    el.appendChild(renderer.domElement);
+    var scene = new T.Scene(); scene.background = new T.Color(0x0b1324);
+    var cam = new T.PerspectiveCamera(38, W / Hh, 0.1, 200);
+    scene.add(new T.HemisphereLight(0x9fb8ff, 0x101a30, 1.1)); var sun = new T.DirectionalLight(0xffffff, 1.0); sun.position.set(-6, 10, 6); scene.add(sun);
+    var L = o.L || 12, Wd = o.W || 2.35, H = o.H || 2.7, cx = -L / 2, cz = -Wd / 2;
+    var floor = new T.Mesh(new T.BoxGeometry(L, 0.06, Wd), new T.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.9 })); floor.position.set(0, -0.03, 0); scene.add(floor);
+    var shell = new T.Mesh(new T.BoxGeometry(L, H, Wd), new T.MeshStandardMaterial({ color: 0x7d1d2c, transparent: true, opacity: 0.12, side: T.BackSide, depthWrite: false })); shell.position.set(0, H / 2, 0); scene.add(shell);
+    var edges = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(L, H, Wd)), new T.LineBasicMaterial({ color: 0xd2556a })); edges.position.copy(shell.position); scene.add(edges);
+    var door = new T.Mesh(new T.PlaneGeometry(Wd, H), new T.MeshBasicMaterial({ color: 0xe0a63a, transparent: true, opacity: 0.18, side: T.DoubleSide })); door.rotation.y = Math.PI / 2; door.position.set(L / 2, H / 2, 0); scene.add(door);
+    var cols = [0x5b7fc4, 0x3ecf9a, 0xe0a63a, 0xb9a6ff, 0x6fdcc8, 0xf5a964];
+    var g = new T.BoxGeometry(1, 1, 1), grp = new T.Group(); scene.add(grp);
+    (o.boxes || []).forEach(function (b) { var m = new T.Mesh(g, new T.MeshStandardMaterial({ color: cols[b.layer % cols.length], roughness: 0.7 })); m.scale.set(b.l * 0.97, b.h * 0.97, b.w * 0.97); m.position.set(cx + b.x + b.l / 2, b.y + b.h / 2, cz + b.z + b.w / 2); grp.add(m); var e = new T.LineSegments(new T.EdgesGeometry(g), new T.LineBasicMaterial({ color: 0x0b1324 })); e.scale.copy(m.scale); e.position.copy(m.position); grp.add(e); });
+    if (o.cogX != null) { var cg = new T.Mesh(new T.SphereGeometry(0.16, 20, 14), new T.MeshBasicMaterial({ color: 0xff8a96 })); cg.position.set(cx + o.cogX, H + 0.35, 0); scene.add(cg); var ln = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(cx + o.cogX, 0, 0), new T.Vector3(cx + o.cogX, H + 0.35, 0)]), new T.LineDashedMaterial({ color: 0xff8a96, dashSize: 0.15, gapSize: 0.1 })); ln.computeLineDistances(); scene.add(ln); var mid = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0.01, -Wd / 2 - 0.3), new T.Vector3(0, 0.01, Wd / 2 + 0.3)]), new T.LineBasicMaterial({ color: 0xffffff })); scene.add(mid); }
+    var tags = []; function tag(txt, v, cls) { var d = document.createElement('div'); d.className = 'v3tag' + (cls ? ' ' + cls : ''); d.textContent = txt; el.appendChild(d); tags.push({ d: d, v: v }); }
+    tag('Phía cửa', new T.Vector3(L / 2 + 0.2, H + 0.2, 0)); tag('Vách trong', new T.Vector3(-L / 2, H + 0.2, 0)); if (o.cogX != null) tag('Trọng tâm', new T.Vector3(cx + o.cogX, H + 0.7, 0), 'mine');
+    var tgt = new T.Vector3(0, H / 2, 0), th = -0.75, ph = 1.05, rad = Math.max(10, L * 1.15);
+    function place() { cam.position.set(tgt.x + rad * Math.sin(ph) * Math.sin(th), tgt.y + rad * Math.cos(ph), tgt.z + rad * Math.sin(ph) * Math.cos(th)); cam.lookAt(tgt); }
+    var v3 = new T.Vector3();
+    function labels() { var w = el.clientWidth, hh = el.clientHeight; tags.forEach(function (t2) { v3.copy(t2.v).project(cam); t2.d.style.display = v3.z < 1 ? '' : 'none'; t2.d.style.transform = 'translate(-50%,-100%) translate(' + ((v3.x + 1) / 2 * w) + 'px,' + ((1 - v3.y) / 2 * hh) + 'px)'; }); }
+    function draw() { place(); renderer.render(scene, cam); labels(); }
+    var cv = renderer.domElement, drag = null; cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', function (e) { if (!drag) return; th -= (e.clientX - drag.x) * 0.007; ph = Math.max(0.15, Math.min(1.5, ph - (e.clientY - drag.y) * 0.006)); drag = { x: e.clientX, y: e.clientY }; draw(); });
+    cv.addEventListener('pointerup', function () { drag = null; });
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); rad = Math.max(4, Math.min(40, rad * (e.deltaY > 0 ? 1.08 : 0.92))); draw(); }, { passive: false });
+    var views = document.createElement('div'); views.className = 'v3views'; views.innerHTML = '<button class="on" data-v="0">Nghiêng</button><button data-v="1">Từ cửa nhìn vào</button><button data-v="2">Từ trên xuống</button><button data-v="3">Cạnh bên</button>'; el.appendChild(views);
+    var P = [[-0.75, 1.05, L * 1.15], [Math.PI / 2, 1.35, L * 0.6], [0.001, 0.16, L * 1.05], [0.001, 1.5, L * 1.05]];
+    views.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; views.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); var q = P[+b.dataset.v]; th = q[0]; ph = q[1]; rad = q[2]; draw(); });
+    function resize() { var w = el.clientWidth || W, hh = Math.max(320, Math.min(480, Math.round(w * 0.48))); el.style.height = hh + 'px'; renderer.setSize(w, hh); cam.aspect = w / hh; cam.updateProjectionMatrix(); draw(); }
+    var ro = 'ResizeObserver' in window ? new ResizeObserver(resize) : null; if (ro) ro.observe(el);
+    draw();
+    return { resize: resize, destroy: function () { if (ro) ro.disconnect(); scene.traverse(function (n) { if (n.geometry) n.geometry.dispose(); if (n.material) n.material.dispose(); }); renderer.dispose(); } };
+  }
+  window.NhipScene = { mount: mount, loadPlan: loadPlan, STAGES: STAGES };
 })();

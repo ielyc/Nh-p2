@@ -439,6 +439,30 @@ const CMD = {
   },
   async uploadFile({ name, data }, ctx) { return files.put({ name, data }, ctx && ctx.host && !/localhost|127\.0\.0\.1/.test(ctx.host) ? 'https://' + ctx.host : ''); },
   async chat({ q, history, lang }) { const S = await loadState(); return chat({ q, history, lang, actorId: (E.manager(S) || {}).id, scope: 'manager' }); },
+  async setLoad({ shipmentId, vals }) { const r = await txn(async (S) => E.setLoad(S, shipmentId, vals || {})); await flush(); return r; },
+  async setGeo({ shipmentId, vals }) { const r = await txn(async (S) => E.setGeo(S, shipmentId, vals || {})); await flush(); return r; },
+  async monteCarlo({ shipmentId, kind, amount, runs }) { const S = await loadState(); return { mc: E.monteCarlo(S, shipmentId, { kind, amount, runs }) }; },
+  async logDraft({ shipmentId, party, subject }) { const r = await txn(async (S) => { const sh = S.shipments.find((x) => x.id === shipmentId); if (!sh) return { error: 'Không thấy lô' }; sh.timeline.push({ at: E.clock(S), text: 'Soạn tin gửi ' + ((E.COMPOSE[party] || {}).label || 'đối tác') + ': ' + String(subject || '').slice(0, 120) + ' (người dùng tự gửi)' }); return {}; }); await flush(); return r; },
+  async draftAI({ shipmentId, party, purpose, tone, lang, channel, text, instruction }) {
+    const S = await loadState(); const sh = S.shipments.find((x) => x.id === shipmentId); if (!sh) return { error: 'Không thấy lô' };
+    const k = await keys(); if (!k.gemini) return { error: 'Chưa có Gemini key nên chưa viết lại bằng AI được. Bạn vẫn sửa tay trong ô soạn.' };
+    if (!(await geminiAllowed())) return { error: 'Gemini đang tạm dừng vì hết hạn mức. Bạn sửa tay trong ô soạn.' };
+    const base = E.compose(S, sh, { party, purpose, tone, lang: lang === 'en' ? 'en' : 'vi', channel });
+    const LN = { vi: 'tiếng Việt', en: 'tiếng Anh', zh: 'tiếng Trung giản thể', ko: 'tiếng Hàn' }[lang] || 'tiếng Việt';
+    const prompt = 'Bạn là nhân viên điều phối của một công ty forwarder Việt Nam. Viết lại tin nhắn dưới đây cho ' + ((E.COMPOSE[party] || {}).label || 'đối tác') + ', mục đích: ' + (((E.COMPOSE[party] || {}).purposes || {})[purpose] || '') + '.\n' +
+      'Quy tắc bắt buộc: viết bằng ' + LN + '; giọng ' + (tone === 'friendly' ? 'thân thiện, gần gũi' : 'lịch sự, trang trọng') + '; ' + (channel === 'zalo' ? 'ngắn gọn kiểu tin Zalo, tối đa 6 dòng, không tiêu đề; ' : 'dạng email, giữ lời chào và ký tên; ') +
+      'giữ nguyên mọi mã lô, số booking, số container, tên tàu, ngày giờ; không thêm dữ kiện không có trong DỮ KIỆN; ' + (party === 'customer' ? 'tuyệt đối không ghi giá cước, phí hay số tiền; ' : '') + 'giữ nguyên các chỗ trong ngoặc vuông nếu chưa có dữ kiện để điền; chỉ trả về nội dung tin, không giải thích.\n' +
+      (instruction ? 'Yêu cầu thêm của người gửi: ' + String(instruction).slice(0, 300) + '\n' : '') +
+      'DỮ KIỆN: mã lô ' + sh.code + (sh.booking ? ', booking ' + sh.booking : '') + (sh.customer ? ', khách ' + sh.customer : '') + '.\nBẢN NHÁP:\n' + String(text || base.body).slice(0, 4000);
+    try {
+      const m = await agent.pickModel(k.gemini, k.model);
+      const j = await agent.gem(k.gemini, m, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 900 } }, 15000);
+      const c = ((j.candidates || [])[0] || {}).content; const out = (c && c.parts ? c.parts.filter((x) => !x.thought).map((x) => x.text || '').join('') : '').trim();
+      if (!out) return { error: 'Gemini không trả nội dung, giữ bản cũ' };
+      if (!out.includes(sh.code) && !(sh.booking && out.includes(sh.booking))) return { error: 'Bản AI làm mất mã lô và số booking nên Nhịp giữ bản cũ. Thử lại hoặc sửa tay.' };
+      return { text: out, model: m, warnings: E.lintDraft(out, party, sh) };
+    } catch (e) { return { error: 'Gemini lỗi (' + String(e.message || e).slice(0, 80) + '), giữ bản cũ' }; }
+  },
   async simulateWhatIf({ shipmentId, kind, amount }) { const S = await loadState(); return { sim: E.simulate(S, shipmentId, kind, amount) }; },
   async ddExtract({ shipmentId, text }) {
     const S = await loadState(); let x = E.ddExtract(S, text);

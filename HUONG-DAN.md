@@ -73,6 +73,17 @@ Mọi trang (cả trang việc riêng của nhân viên) có nút con Nhịp ở
 - Zalo: nhắn tự nhiên, không cần đúng cú pháp; tin nào không phải lệnh đều chuyển cho Gemini.
 - Kiểm chứng và kiểm thử nằm cuối trang Cài đặt và kết nối.
 
+## Nhịp 3.2 có gì mới
+- Lô hàng và Hồ sơ lô 360 gộp thành một trang Lô hàng. Bấm "Tất cả lô" để xem danh sách, bấm một lô để mở các tab: Hồ sơ lô, Tiến độ và rủi ro, Hải trình và thời tiết, Mô hình 3D, DEM/DET và L/C, Soạn tin, Giải trình và phát lại.
+- Thanh bên chia nhóm: Điều phối, Theo dõi lô, Đội ngũ, Trợ lý AI, Hệ thống.
+- Tiến độ và rủi ro: biểu đồ Gantt mọi bước của lô, đường găng, thanh kéo thời gian, và mô phỏng Monte Carlo 400 lần cho ra xác suất kịp từng mốc, phân bố giờ xong, bước ảnh hưởng nhiều nhất. Tham số rủi ro là giả định, ghi rõ trong "Mô hình tính thế nào".
+- Sự cố và dự báo: chạy kịch bản thì thấy Gantt trước và sau sự cố, xác suất kịp mốc thay đổi ra sao.
+- Soạn tin: 4 bên nhận, 17 mục đích, email hoặc Zalo ngắn, trang trọng hoặc thân thiện, tiếng Việt hoặc tiếng Anh (tiếng Trung, tiếng Hàn qua AI), chọn dữ kiện đưa vào, sửa trực tiếp, kiểm tra trước khi gửi (còn chỗ trống, có số tiền trong tin gửi khách), viết lại bằng AI, ghi vào hồ sơ lô. Nhịp không tự gửi.
+
+## Nhịp 3.3 có gì mới
+- Tab "Container và đóng hàng" thay mô hình bãi cảng: chặng từng container có giờ thật và giờ dự kiến, kiểm số cont theo ISO 6346, kế hoạch đóng hàng (số kiện xếp được, thể tích, tải trọng, VGM ước tính, trọng tâm, khoảng trống phía cửa) và sơ đồ xếp hàng 3D. Loại cont, số kiện, trọng lượng đọc từ booking; sửa được rồi bấm Lưu và tính lại.
+- Tab "Hải trình và thời tiết" thêm: chặng xe kéo trên ảnh vệ tinh (đặt vị trí kho khách bằng cách chạm bản đồ, tick "Kho trong nội đô" để tính giờ cấm xe 6:00 tới 22:00), giờ xe phải rời kho để kịp CY cut-off, các điểm cần lưu ý trên tuyến, so sánh tuyến Suez với vòng Mũi Hảo Vọng, cửa sổ khởi hành ETD +0/+24/+48 giờ theo sóng.
+
 ## Thầy hỏi "AI agent ở đâu?"
 
 Mở trang **AI Agent** trên web. Câu trả lời ngắn: Nhịp tự nhận biết (booking, tin Zalo, giờ cut-off), tự hiểu (quy tắc và Gemini chọn công cụ), tự quyết (ai làm, việc nào ít thời gian dư nhất, mốc nào sẽ trễ), tự hành động (giao việc, nhắn riêng, gửi mail, mở sự cố, dời các việc sau), và chỉ dừng lại để con người duyệt những gì dính tới khách, tiền và trách nhiệm. Bằng chứng nằm ở khung "Nhịp vừa làm gì" và số liệu 24 giờ qua.
