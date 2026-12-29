@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nhịp · Điều phối forwarder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/icons/icon48.png">
 </head>
@@ -27,6 +29,8 @@
   </main>
 </div>
 <div id="drawer" class="drawer" hidden></div>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("nhipTheme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<script src="/vendor/leaflet/leaflet.js"></script>
 <script src="/shim.js"></script>
 <script src="/lib/util.js"></script>
 <script src="/lib/sop.js"></script>
@@ -36,7 +40,12 @@
 <script src="/lib/knowledge.js"></script>
 <script src="/lib/ops.js"></script>
 <script src="/lib/flow.js"></script>
+<script src="/lib/chat.js"></script>
+<script src="/lib/pro.js"></script>
+<script src="/attach.js"></script>
+<script src="/bot.js"></script>
 <script src="/app.js"></script>
 <script src="/extra.js"></script>
+<script src="/pro.js"></script>
 </body>
 </html>

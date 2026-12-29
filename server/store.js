@@ -19,7 +19,7 @@ function memCmd([c, k, ...rest]) {
   if (c === 'GET') { const e = live(k); return e ? e.v : null; }
   if (c === 'SET') {
     let nx = false, px = 0;
-    for (let i = 1; i < rest.length; i++) { const o = String(rest[i]).toUpperCase(); if (o === 'NX') nx = true; if (o === 'PX') px = +rest[++i]; }
+    for (let i = 1; i < rest.length; i++) { const o = String(rest[i]).toUpperCase(); if (o === 'NX') nx = true; if (o === 'PX') px = +rest[++i]; if (o === 'EX') px = +rest[++i] * 1000; }
     if (nx && live(k)) return null;
     mem.set(k, { v: String(rest[0]), exp: px ? now + px : 0 }); return 'OK';
   }
@@ -34,6 +34,7 @@ const store = {
   async get(k) { return parse(await cmd(['GET', PREFIX + k])); },
   async mget(keys) { const r = await cmd(['MGET', ...keys.map((k) => PREFIX + k)]); return r.map(parse); },
   async set(k, v) { await cmd(['SET', PREFIX + k, JSON.stringify(v)]); },
+  async setEx(k, v, sec) { await cmd(['SET', PREFIX + k, JSON.stringify(v), 'EX', String(sec)]); },
   async del(k) { await cmd(['DEL', PREFIX + k]); },
   // Khoá để hai yêu cầu cùng lúc không ghi đè dữ liệu của nhau
   async withLock(fn, waitMs = 25000) {

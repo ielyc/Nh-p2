@@ -30,10 +30,7 @@ function closeCard(sh) {
     '<div class="row"><input id="cAmt-' + sh.id + '" placeholder="Số tiền, ví dụ 1.800.000 hoặc 350k" style="max-width:220px"><input id="cDesc-' + sh.id + '" placeholder="Chi cho việc gì" style="flex:1"><label class="inl"><input type="checkbox" id="cOk-' + sh.id + '" style="width:auto"> Khách đã đồng ý</label><button class="sm" data-act="addCost" data-id="' + sh.id + '">Ghi chi phí</button></div>' +
     '<div class="row" style="margin-top:10px">' + ['ops', 'fin', 'lock'].map(lv).join('') + '</div></section>';
 }
-function reviewBox(a) {
-  const t = S.tasks.find((x) => x.id === a.taskId);
-  return '<div class="row"><button class="pri sm" data-act="appr" data-id="' + a.id + '" data-ok="1">Duyệt bản ' + (a.v || '') + '</button><input id="ret-' + a.id + '" placeholder="Lý do trả lại" style="flex:1;min-width:160px"><button class="sm" data-act="apprReturn" data-id="' + a.id + '">Trả lại</button>' + (t ? '<button class="sm" data-task="' + t.id + '">Mở việc</button>' : '') + '</div>';
-}
+// Thao tác của bản Vercel: kết nối Zalo, chép, đăng xuất, chi phí, đóng lô, trả lại bản nộp
 Object.assign(ACT, {
   async zaloConnect() { const r = await send({ cmd: 'zaloConnect' }); if (!r.ok) { banner('Chưa nối được: ' + r.error, 'err'); return; } VINFO = r.info; banner('Đã nối webhook. Nhắn thử cho bot để kiểm tra.', 'ok'); render(); },
   async zaloDisconnect() { const r = await send({ cmd: 'zaloDisconnect' }); if (r.ok) { VINFO = r.info; banner('Đã tắt webhook. Nhịp tự hỏi Zalo theo lịch chạy.', 'ok'); render(); } else banner('Chưa tắt được: ' + r.error, 'err'); },
@@ -43,20 +40,32 @@ Object.assign(ACT, {
   async closeShip(d) { await run({ cmd: 'closeShipment', shipmentId: d.id, level: d.k }, 'Đã xác nhận ' + N.E.CLOSE[d.k].toLowerCase()); },
   async apprReturn(d) { const why = ($('ret-' + d.id) || {}).value || ''; if (!why.trim()) { banner('Ghi lý do trả lại để người làm biết sửa chỗ nào', 'err'); return; } await run({ cmd: 'approve', id: d.id, ok: false, text: why }, 'Đã trả lại kèm lý do'); }
 });
-
-// ---------- Nộp output trong ô chi tiết việc ----------
+function attHtml(v) {
+  const fs = (v.files || []).map((f) => '<a class="att" href="' + h(f.url) + '" target="_blank" rel="noopener"><span class="att-t">' + h((f.name.split('.').pop() || '').toUpperCase().slice(0, 4)) + '</span>' + h(f.name) + '<span class="meta">' + (f.size >= 1048576 ? (f.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round((f.size || 0) / 1024)) + ' KB') + '</span></a>').join('');
+  const ls = (v.links || (v.link ? [v.link] : [])).map((l) => '<a class="att" href="' + h(l) + '" target="_blank" rel="noopener"><span class="att-t">LINK</span>' + h(l.replace(/^https:\/\//, '').slice(0, 48)) + '</a>').join('');
+  return fs || ls ? '<div class="atts">' + fs + ls + '</div>' : '<span class="meta">Không kèm tệp</span>';
+}
+function verLine(v) {
+  return '<div class="sub-out"><div><b>Bản ' + v.v + '</b> <span class="meta">' + h(v.by) + ' nộp lúc ' + U.stamp(v.at) + (v.via ? ' trên ' + h(v.via) : '') + '</span></div>' + (v.note ? '<div>' + h(v.note) + '</div>' : '') + attHtml(v) + '</div>';
+}
+function reviewBox(a) {
+  const t = S.tasks.find((x) => x.id === a.taskId);
+  const v = t && (t.versions || []).find((x) => x.v === a.v);
+  return (v ? verLine(v) : '') + '<div class="row"><button class="pri sm" data-act="appr" data-id="' + a.id + '" data-ok="1">Duyệt bản ' + (a.v || '') + '</button><input id="ret-' + a.id + '" placeholder="Lý do trả lại" style="flex:1;min-width:160px"><button class="sm" data-act="apprReturn" data-id="' + a.id + '">Trả lại</button>' + (t ? '<button class="sm" data-task="' + t.id + '">Mở việc</button>' : '') + '</div>';
+}
 function outputBox(t) {
   const E = N.E, vs = t.versions || [];
   const VS = { pending: 'chờ duyệt', approved: 'đã duyệt', returned: 'bị trả lại', superseded: 'hết hiệu lực' };
   const pend = vs.filter((v) => v.status === 'pending').pop();
-  const hist = vs.length ? '<table style="margin-top:6px"><thead><tr><th>Bản</th><th>Người nộp</th><th>Lúc</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead><tbody>' + vs.slice().reverse().map((v) => '<tr><td><b>' + v.v + '</b></td><td>' + h(v.by) + '</td><td>' + U.stamp(v.at) + '</td><td>' + (VS[v.status] || v.status) + (v.reviewedBy ? ' · ' + h(v.reviewedBy) : '') + (v.reason ? '<br><span class="meta">Lý do: ' + h(v.reason) + '</span>' : '') + '</td><td>' + h(v.note || '') + (v.link ? ' <a href="' + h(v.link) + '" target="_blank" rel="noopener">mở file</a>' : '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="meta">Chưa có bản nào được nộp.</p>';
   if (!E.needsReview(t) && !vs.length) return '';
-  return '<h2 style="margin-top:16px">Output: ' + h(E.outputName(t)) + '</h2><p class="hint" style="margin-top:-6px">Ba trạng thái tách riêng: đã nhận, đã nộp, đã duyệt. Bước sau chỉ mở khi bản nộp được duyệt; nộp bản mới thì bản cũ tự hết hiệu lực.</p>' + hist +
+  const hist = vs.length ? '<div class="vlist">' + vs.slice().reverse().map((v) => '<div class="vrow"><div class="row" style="justify-content:space-between"><b>Bản ' + v.v + '</b><span class="pill ' + ({ pending: 'soon', approved: 'done', returned: 'late', superseded: 'cancelled' }[v.status] || '') + '">' + (VS[v.status] || v.status) + (v.reviewedBy ? ' · ' + h(v.reviewedBy) : '') + '</span></div><div class="meta">' + h(v.by) + ' nộp ' + U.stamp(v.at) + '</div>' + (v.note ? '<div>' + h(v.note) + '</div>' : '') + attHtml(v) + (v.reason ? '<div class="bad">Lý do trả lại: ' + h(v.reason) + '</div>' : '') + '</div>').join('') + '</div>' : '<p class="meta">Chưa có bản nào được nộp.</p>';
+  const key = 'd-' + t.id, can = !['done', 'waiting', 'cancelled'].includes(t.status);
+  NA.opts[key] = { label: 'Nộp bản ' + (vs.filter((v) => v.status !== 'superseded').length + 1) + ' thay ' + person(t.personId).name, need: true };
+  return '<h2 style="margin-top:16px">Output: ' + h(E.outputName(t)) + '</h2><p class="hint" style="margin-top:-6px">Đã nhận, đã nộp, đã duyệt là ba trạng thái riêng. Bước sau chỉ mở khi bản nộp được duyệt; nộp bản mới thì bản cũ tự hết hiệu lực.</p>' + hist +
     (pend ? '<div class="row" style="margin-top:8px"><button class="pri sm" data-act="tReview" data-ok="1">Duyệt bản ' + pend.v + '</button><input id="dRet" placeholder="Lý do trả lại" style="flex:1;min-width:160px"><button class="sm" data-act="tReview" data-ok="0">Trả lại</button></div>' : '') +
-    (t.status !== 'done' && t.status !== 'waiting' ? '<div class="form" style="margin-top:10px"><label>Nộp thay người làm (khi họ gửi file qua kênh khác)<textarea id="dNote" placeholder="Bản nộp gồm gì, đã sửa gì"></textarea></label><label>Link file<input id="dLink" placeholder="https://drive.google.com/..."></label><div class="row"><button class="sm" data-act="tSubmit">Nộp bản ' + (vs.filter((v) => v.status !== 'superseded').length + 1) + '</button></div></div>' : '');
+    (can ? '<h3 style="margin-top:12px">Nộp thay ' + h(person(t.personId).name) + '</h3><p class="hint" style="margin:-4px 0 0">Dùng khi nhân viên gửi file qua kênh khác. Nhân viên tự nộp ở tab Công việc hoặc trang việc riêng.</p>' + NA.html(key, NA.opts[key]) : '');
 }
 Object.assign(ACT, {
-  async tSubmit() { const note = ($('dNote') || {}).value || '', link = (($('dLink') || {}).value || '').trim(); if (!note.trim() && !link) { banner('Ghi chú bản nộp hoặc dán link file', 'err'); return; } if (link && !/^https?:\/\//.test(link)) { banner('Link file phải bắt đầu bằng https://', 'err'); return; } await run({ cmd: 'submitOutput', taskId: openTaskId, note, link }, 'Đã nộp bản, chờ duyệt'); drawTask(); },
   async tReview(d) { const ok = d.ok === '1', why = ($('dRet') || {}).value || ''; if (!ok && !why.trim()) { banner('Ghi lý do trả lại để người làm biết sửa chỗ nào', 'err'); return; } await run({ cmd: 'taskAction', id: openTaskId, action: ok ? 'review' : 'return', value: ok ? 'approve' : why }, ok ? 'Đã duyệt, Nhịp mở bước tiếp theo' : 'Đã trả lại kèm lý do'); drawTask(); },
   async loadLinks() { const r = await send({ cmd: 'staffLinks' }); if (r.ok) { LINKS = r.links; render(); } else banner('Chưa lấy được link: ' + r.error, 'err'); }
 });
@@ -67,6 +76,24 @@ function linksCard() {
   if (!LINKS) return '<section class="card"><h2>Trang việc riêng của từng người</h2><p class="hint">Mỗi người có một link riêng để xem việc xếp theo thời gian dư, bấm nhận việc, nộp bản kèm link file và báo vướng. Bot tự gửi link khi người đó đăng ký; nhắn "link" cho bot để lấy lại.</p><button class="sm" data-act="loadLinks">Hiện link của cả đội</button></section>';
   return '<section class="card"><h2>Trang việc riêng của từng người</h2><table><tbody>' + LINKS.map((l) => '<tr><td><b>' + h(l.name) + '</b></td><td>' + (l.url ? '<a href="' + h(l.url) + '" target="_blank" rel="noopener">mở trang</a> <button class="sm" data-act="copyText" data-text="' + h(l.url) + '">Chép</button>' : '<span class="meta">mở trang này trên link Vercel một lần để có link</span>') + '</td></tr>').join('') + '</tbody></table><p class="hint">Link có mã riêng của từng người, chỉ gửi cho đúng người.</p></section>';
 }
+
+// ---------- Trang Bản nộp: trưởng nhóm xem mọi output ----------
+VIEWS.outputs = () => {
+  const E = N.E, now = E.clock(S);
+  const VS = { pending: ['chờ duyệt', 'soon'], approved: ['đã duyệt', 'done'], returned: ['bị trả lại', 'late'], superseded: ['hết hiệu lực', 'cancelled'] };
+  const shipCode = (t) => { const sh = S.shipments.find((x) => x.id === t.shipmentId); return sh ? sh.code : ''; };
+  const inLo = (t) => !t || taskShip === 'all' || (taskShip === 'none' ? !t.shipmentId : t.shipmentId === taskShip);
+  const pend = S.approvals.filter((a) => a.kind === 'review' && a.status === 'pending' && inLo(S.tasks.find((x) => x.id === a.taskId))).sort((a, b) => a.at - b.at);
+  const all = [];
+  S.tasks.filter(inLo).forEach((t) => (t.versions || []).forEach((v) => all.push({ t, v })));
+  all.sort((a, b) => b.v.at - a.v.at);
+  const notYet = S.tasks.filter(inLo).filter((t) => E.needsReview(t) && !(t.versions || []).some((v) => v.status === 'pending') && !['done', 'waiting'].includes(t.status)).sort((a, b) => a.due - b.due);
+  const cardP = (a) => { const t = S.tasks.find((x) => x.id === a.taskId); if (!t) return ''; return '<div class="pend-out"><div class="row" style="justify-content:space-between"><b>' + h(E.outputName(t)) + ' · ' + h(t.code) + (shipCode(t) ? ' · lô ' + h(shipCode(t)) : '') + '</b><span class="meta">hạn việc ' + U.when(t.due) + '</span></div><div class="meta">' + h(t.title) + '</div>' + reviewBox(a) + '</div>'; };
+  return '<h1>Bản nộp</h1><p class="sub">Mọi output nhân viên nộp (Phiếu VGM, Draft B/L, Debit note, SI) cùng tệp đính kèm. Bấm vào tệp để mở, rồi Duyệt hoặc Trả lại kèm lý do. Chọn lô ở thanh trên để lọc.</p>' +
+    '<section class="card" data-tone="amber"><h2>Chờ bạn duyệt (' + pend.length + ')</h2>' + (pend.length ? pend.map(cardP).join('') : '<p class="meta">Không có bản nào đang chờ duyệt.</p>') + '</section>' +
+    '<section class="card"><h2>Chưa nộp</h2>' + (notYet.length ? '<table><thead><tr><th>Việc</th><th>Lô</th><th>Người làm</th><th>Hạn</th><th>Trạng thái</th></tr></thead><tbody>' + notYet.map((t) => { const p = S.people.find((x) => x.id === t.personId); const last = (t.versions || []).slice(-1)[0]; return '<tr data-task="' + t.id + '" style="cursor:pointer"><td><b>' + h(t.code) + '</b> ' + h(E.outputName(t)) + '</td><td>' + h(shipCode(t)) + '</td><td>' + h(p ? p.name : '') + '</td><td>' + U.when(t.due) + '</td><td>' + (last && last.status === 'returned' ? '<span class="pill late">bị trả bản ' + last.v + ', đang sửa</span>' : '<span class="meta">chưa có bản</span>') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="meta">Không còn output nào đang chờ nộp.</p>') + '</section>' +
+    '<section class="card"><h2>Tất cả bản đã nộp</h2>' + (all.length ? '<table><thead><tr><th>Lúc nộp</th><th>Output</th><th>Lô</th><th>Người nộp</th><th>Bản</th><th>Trạng thái</th><th>File</th></tr></thead><tbody>' + all.map(({ t, v }) => { const st = VS[v.status] || [v.status, '']; return '<tr><td>' + U.stamp(v.at) + '</td><td><a href="#" data-task="' + t.id + '"><b>' + h(t.code) + '</b></a> ' + h(E.outputName(t)) + (v.note ? '<div class="meta">' + h(v.note) + '</div>' : '') + '</td><td>' + h(shipCode(t)) + '</td><td>' + h(v.by) + '</td><td>' + v.v + '</td><td><span class="pill ' + st[1] + '">' + st[0] + '</span>' + (v.reason ? '<div class="meta">Lý do: ' + h(v.reason) + '</div>' : '') + '</td><td>' + attHtml(v) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="meta">Chưa ai nộp bản nào. Nhân viên nộp trên trang việc riêng, hoặc nhắn bot "nộp NH-007 ghi chú".</p>') + '</section>';
+};
 
 // ---------- Trang AI Agent: Nhịp đang tự làm gì ----------
 VIEWS.agent = () => {
@@ -97,3 +124,150 @@ VIEWS.agent = () => {
     '<section class="card" data-tone="wine"><h2>Con người quyết</h2><ul><li>Duyệt kế hoạch giao việc</li><li>Duyệt hoặc trả lại bản nộp</li><li>Đồng ý chi phí ngoài báo giá</li><li>Gửi tin cho khách (Nhịp chỉ soạn sẵn)</li><li>Nhận hay từ chối trách nhiệm, ký bảo lãnh</li><li>Khoá lô</li></ul></section></div>' +
     '<section class="card"><h2>Nhịp vừa làm gì</h2>' + (feed.length ? '<div class="tl">' + feed.map((l) => '<div><time>' + U.stamp(l.at) + ' · ' + h(ICON[l.kind]) + '</time>' + h(l.text) + '</div>').join('') + '</div>' : '<p class="meta">Chưa có hoạt động. Thả một booking ở trang Giao việc để xem agent làm việc.</p>') + '</section>';
 };
+
+
+// ---------- Thanh chọn lô trên cùng (Công việc, Bản nộp) ----------
+const LOBAR_PAGES = ['tasks', 'outputs'];
+function loStats(sh) {
+  const ts = S.tasks.filter((t) => (sh ? t.shipmentId === sh.id : true) && t.status !== 'cancelled');
+  const open = ts.filter((t) => OPEN.includes(t.status));
+  const outs = ts.filter((t) => N.E.REVIEW_KEYS.includes(t.key || t.guide));
+  return { ts, open, done: ts.filter((t) => t.status === 'done').length, late: open.filter(isLate).length, blocked: open.filter((t) => t.status === 'blocked').length, sub: outs.filter((t) => t.status !== 'done' && (t.versions || []).some((v) => v.status === 'pending')).length, need: outs.filter((t) => ['todo', 'accepted', 'blocked'].includes(t.status) && !(t.versions || []).some((v) => v.status === 'pending')).length };
+}
+function lobarHtml() {
+  const ships = S.shipments.filter((s) => s.status !== 'cancelled' && S.tasks.some((t) => t.shipmentId === s.id)).sort((a, b) => (riskOf(b).score - riskOf(a).score) || ((a.cutoffs && a.cutoffs.etd) || 0) - ((b.cutoffs && b.cutoffs.etd) || 0));
+  if (!ships.length) return '';
+  const badges = (st) => (st.late ? '<em class="bad">' + st.late + ' trễ</em>' : '') + (st.blocked ? '<em class="bad">' + st.blocked + ' vướng</em>' : '') + (st.sub ? '<em class="sub">' + st.sub + ' chờ duyệt</em>' : '') + (st.need ? '<em>' + st.need + ' output chưa nộp</em>' : '');
+  const bar = (st) => '<span class="lo-bar" aria-hidden="true"><i style="transform:scaleX(' + (st.ts.length ? (st.done / st.ts.length).toFixed(3) : 0) + ')"></i></span>';
+  const all = loStats(null);
+  const tile = (id, on, inner, cls, label) => '<button class="lo ' + (cls || '') + (on ? ' on' : '') + '" data-act="taskShip" data-id="' + id + '" aria-pressed="' + on + '" aria-label="' + h(label) + '">' + inner + '</button>';
+  const tiles = [tile('all', taskShip === 'all', '<span class="lo-top"><b>Tất cả lô</b><span class="lo-n">' + ships.length + ' lô</span></span><span class="lo-sub">' + all.open.length + ' việc đang mở</span>' + '<span class="lo-foot">' + bar(all) + '<span class="lo-badges">' + badges(all) + '</span></span>', 'lo-all', 'Xem tất cả lô')];
+  ships.forEach((sh) => {
+    const st = loStats(sh), r = riskOf(sh), lv = r.level === 'Cao' ? 'hi' : r.level === 'Trung bình' ? 'mid' : 'lo';
+    tiles.push(tile(sh.id, taskShip === sh.id, '<span class="lo-top"><b>' + h(sh.code) + '</b><span class="lo-risk r-' + lv + '">Rủi ro ' + h(r.level.toLowerCase()) + '</span></span><span class="lo-sub"><span class="lo-cust">' + h((sh.customer || 'Chưa rõ khách').replace(/\s+(co\.?,?\s*ltd\.?|company|jsc)\.?$/i, '')) + '</span><span class="lo-next">' + h(nextCut(sh)) + '</span></span><span class="lo-foot">' + bar(st) + '<span class="lo-badges">' + (badges(st) || '<em class="ok">đúng tiến độ</em>') + '</span></span>', 'lv-' + lv, 'Lô ' + sh.code));
+  });
+  if (S.tasks.some((t) => !t.shipmentId && OPEN.includes(t.status))) tiles.push(tile('none', taskShip === 'none', '<span class="lo-top"><b>Việc lẻ</b></span><span class="lo-sub">không thuộc lô nào</span>', 'lo-all', 'Việc lẻ'));
+  return '<nav class="lobar" aria-label="Chọn lô hàng"><div class="lo-track" id="loTrack">' + tiles.join('') + '</div></nav>';
+}
+function paintLobar() {
+  let el = $('lobarWrap');
+  const top = document.querySelector('header.top'); if (!top) return;
+  if (!el) { el = document.createElement('div'); el.id = 'lobarWrap'; top.appendChild(el); }
+  const on = LOBAR_PAGES.includes(page) && S && S.shipments.length;
+  const sl = $('loTrack') ? $('loTrack').scrollLeft : 0;
+  el.innerHTML = on ? lobarHtml() : '';
+  if ($('loTrack')) { $('loTrack').scrollLeft = sl; const cur = $('loTrack').querySelector('.lo.on'); if (cur && !paintLobar.seen) { cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); paintLobar.seen = true; } }
+}
+document.addEventListener('keydown', (e) => {
+  const b = e.target.closest && e.target.closest('.lo'); if (!b || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const all = [...document.querySelectorAll('.lo-track .lo')], i = all.indexOf(b), n = all[i + (e.key === 'ArrowRight' ? 1 : -1)];
+  if (n) { e.preventDefault(); n.focus(); }
+});
+
+// ---------- Công việc: chia theo lô, nộp output ngay trong bảng ----------
+const OPENROW = {};
+const outState = (t) => {
+  const vs = t.versions || [], last = vs[vs.length - 1];
+  if (t.status === 'done') return ['đã duyệt', 'done'];
+  if (last && last.status === 'pending') return ['chờ duyệt bản ' + last.v, 'soon'];
+  if (last && last.status === 'returned') return ['bị trả bản ' + last.v, 'late'];
+  if (t.status === 'waiting') return ['chưa tới lượt', 'waiting'];
+  return ['chưa nộp', 'todo'];
+};
+function outCell(t) {
+  if (!N.E.REVIEW_KEYS.includes(t.key || t.guide) && !(t.versions || []).length) return '<td class="oc"></td>';
+  const [txt, cls] = outState(t), on = !!OPENROW[t.id];
+  const pend = (t.versions || []).some((v) => v.status === 'pending') && t.status !== 'done';
+  const lab = t.status === 'done' || t.status === 'waiting' ? 'Xem' : pend ? 'Xem và duyệt' : 'Nộp file';
+  return '<td class="oc"><div class="oc-in"><span class="pill ' + cls + '">' + h(N.E.outputName(t)) + ': ' + txt + '</span><button class="sm' + (pend || t.status === 'done' || t.status === 'waiting' ? '' : ' pri') + '" data-act="naToggle" data-id="' + t.id + '" aria-expanded="' + on + '">' + (on ? 'Thu gọn' : lab) + '</button></div></td>';
+}
+function outPanel(t) {
+  const vs = t.versions || [], E = N.E, owner = person(t.personId).name;
+  const pend = vs.filter((v) => v.status === 'pending').pop();
+  const VS = { pending: 'chờ duyệt', approved: 'đã duyệt', returned: 'bị trả lại', superseded: 'hết hiệu lực' };
+  const key = 't-' + t.id, can = !['done', 'waiting', 'cancelled'].includes(t.status);
+  NA.opts[key] = { label: 'Nộp bản ' + (vs.filter((v) => v.status !== 'superseded').length + 1), need: true, noteLabel: 'Ghi chú cho trưởng nhóm: bản này gồm gì, đã sửa chỗ nào so với bản trước' };
+  const hist = vs.length ? vs.slice().reverse().slice(0, 3).map((v) => '<div class="vrow"><div class="row" style="justify-content:space-between"><b>Bản ' + v.v + '</b><span class="pill ' + ({ pending: 'soon', approved: 'done', returned: 'late', superseded: 'cancelled' }[v.status] || '') + '">' + (VS[v.status] || v.status) + '</span></div><div class="meta">' + h(v.by) + ' nộp ' + U.stamp(v.at) + '</div>' + (v.note ? '<div>' + h(v.note) + '</div>' : '') + attHtml(v) + (v.reason ? '<div class="bad">Lý do trả lại: ' + h(v.reason) + '</div>' : '') + '</div>').join('') + (vs.length > 3 ? '<p class="meta">Xem đủ ' + vs.length + ' bản ở trang Bản nộp</p>' : '') : '<p class="meta">Chưa có bản nào.</p>';
+  const left = '<div class="op-col"><h4>Các bản đã nộp</h4>' + hist + (pend ? '<div class="op-rev"><button class="pri sm" data-act="rowReview" data-id="' + t.id + '" data-ok="1">Duyệt bản ' + pend.v + '</button><input id="rr-' + t.id + '" placeholder="Lý do trả lại, ví dụ sai số seal" aria-label="Lý do trả lại"><button class="sm" data-act="rowReview" data-id="' + t.id + '" data-ok="0">Trả lại</button></div>' : '') + '</div>';
+  const right = '<div class="op-col"><h4>' + (can ? 'Nộp ' + h(E.outputName(t)) + ' của ' + h(owner) : t.status === 'waiting' ? 'Chưa tới lượt' : 'Đã xong') + '</h4>' + (can ? NA.html(key, NA.opts[key]) : t.status === 'waiting' ? '<p class="meta">Mở khi ' + h((t.deps || []).join(', ')) + ' xong. Nhịp sẽ tự nhắn ' + h(owner) + ' khi tới lượt.</p>' : '<p class="meta">Bản cuối đã được duyệt, bước tiếp theo của lô đã mở.</p>') + '</div>';
+  return '<tr class="op-row"><td colspan="6"><div class="op">' + left + right + '</div></td></tr>';
+}
+function loHead(sh) {
+  let pr = null; try { pr = N.E.projectShipment(S, sh); } catch (e) { /* bỏ qua */ }
+  const r = riskOf(sh), st = loStats(sh);
+  const ms = [['si', 'SI cut-off'], ['vgm', 'VGM cut-off'], ['cy', 'CY cut-off'], ['etd', 'Tàu chạy (ETD)']].filter(([k]) => sh.cutoffs && sh.cutoffs[k]).map(([k, l]) => {
+    const a = pr && pr.anchors.find((x) => x.k === k), at = sh.cutoffs[k];
+    const cls = a ? (a.done ? 'ok' : a.status === 'trễ' ? 'bad' : a.status === 'sát' ? 'warn' : '') : at < now() ? 'past' : '';
+    return '<div class="ms ' + cls + '"><span>' + l + '</span><b>' + U.when(at) + '</b><small>' + (a && a.done ? 'đã xong' : at < now() ? 'đã qua' : U.dur(at - now())) + (a && !a.done ? ', dự kiến ' + (a.slack >= 0 ? 'kịp' : 'trễ') : '') + '</small></div>';
+  }).join('');
+  const outs = S.tasks.filter((t) => t.shipmentId === sh.id && t.status !== 'cancelled' && N.E.REVIEW_KEYS.includes(t.key || t.guide));
+  return '<section class="card lohead" data-tone="navy"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">Lô ' + h(sh.code) + '</h2><div class="meta">' + [sh.customer, sh.booking ? 'booking ' + sh.booking : '', sh.vessel ? 'tàu ' + sh.vessel : '', [sh.pol, sh.pod].filter(Boolean).join(' đi '), (sh.containers || [sh.container]).filter(Boolean).join(', ')].filter(Boolean).map(h).join(' · ') + '</div></div><div class="row">' + riskChip(r) + '<span class="meta">' + st.done + '/' + st.ts.length + ' việc xong</span><button class="sm" data-go="shipments">Mở trang lô</button></div></div>' +
+    (ms ? '<div class="mss">' + ms + '</div>' : '') +
+    (outs.length ? '<div class="outs"><span class="meta">Output của lô:</span>' + outs.map((t) => { const [txt, cls] = outState(t); return '<button class="pill ' + cls + ' outchip" data-act="naToggle" data-id="' + t.id + '" data-scroll="1">' + h(N.E.outputName(t)) + ': ' + txt + '</button>'; }).join('') + '</div>' : '') + '</section>';
+}
+VIEWS.tasks = () => {
+  const tabs = { open: 'Đang mở', late: 'Quá hạn', blocked: 'Vướng', done: 'Đã xong', all: 'Tất cả' };
+  const F = { open: (t) => OPEN.includes(t.status), late: isLate, blocked: (t) => t.status === 'blocked', done: (t) => t.status === 'done', all: () => true };
+  const inShip = (t) => taskShip === 'all' || (taskShip === 'none' ? !t.shipmentId : t.shipmentId === taskShip);
+  if (taskShip !== 'all' && taskShip !== 'none' && !S.shipments.some((s) => s.id === taskShip)) taskShip = 'all';
+  const scope = S.tasks.filter((t) => (t.status !== 'cancelled' || taskTab === 'all') && inShip(t) && (!personFilter || t.personId === personFilter));
+  const list = scope.filter(F[taskTab]).sort((a, b) => (a.status === 'done') - (b.status === 'done') || a.due - b.due);
+  const row = (t) => '<tr class="click rrow" style="--rc:' + (RC[t.role] || '#999') + '" data-task="' + t.id + '"><td class="code">' + t.code + '</td><td>' + h(t.title) + '<div class="meta">' + (t.incidentId ? '<b class="bad">sự cố</b>, ' : '') + (t.effort || 30) + ' phút công</div></td><td>' + h(person(t.personId).name) + '<div>' + roleChip(t.role) + '</div></td><td>' + dueHtml(t) + '</td><td>' + pill(t) + '</td>' + outCell(t) + '</tr>' + (OPENROW[t.id] ? outPanel(t) : '');
+  const table = (rows) => '<div class="tscroll"><table class="ttab"><thead><tr><th>Mã</th><th>Việc</th><th>Người làm</th><th>Hạn</th><th>Trạng thái</th><th>Output</th></tr></thead><tbody>' + rows.map(row).join('') + '</tbody></table></div>';
+  let body;
+  if (!list.length) body = '<div class="empty">Không có việc nào ở mục này' + (taskShip !== 'all' ? ' trong lô đang chọn' : '') + '.</div>';
+  else if (taskShip === 'all') {
+    body = S.shipments.filter((s) => list.some((t) => t.shipmentId === s.id)).map((s) => { const st = loStats(s); return '<div class="tgroup"><div class="tgh"><b>Lô ' + h(s.code) + '</b><span class="meta">' + h(s.customer || '') + ', ' + st.done + '/' + st.ts.length + ' việc xong, ' + h(nextCut(s)) + '</span>' + riskChip(riskOf(s)) + '<button class="sm" data-act="taskShip" data-id="' + s.id + '">Chỉ xem lô này</button></div>' + table(list.filter((t) => t.shipmentId === s.id)) + '</div>'; }).join('');
+    const loose = list.filter((t) => !t.shipmentId);
+    if (loose.length) body += '<div class="tgroup"><div class="tgh"><b>Việc lẻ</b><span class="meta">không thuộc lô nào</span></div>' + table(loose) + '</div>';
+  } else body = table(list);
+  const sh = S.shipments.find((s) => s.id === taskShip);
+  return '<div><h1>Công việc' + (personFilter ? ' của ' + h(person(personFilter).name) + ' <button class="link" data-act="clearPerson">xem tất cả</button>' : '') + '</h1><p class="sub">Chọn lô ở thanh trên cùng. Việc có output (Phiếu VGM, Draft B/L, Debit note) nộp file ngay trong bảng, trưởng nhóm duyệt tại chỗ. Bấm vào dòng để xem cách làm, lịch sử, giao lại.</p></div>' +
+    (sh ? loHead(sh) : '') +
+    '<section class="card">' + roleLegend() + '<div class="tabs" style="margin-top:10px">' + Object.entries(tabs).map(([k, l]) => '<button class="' + (taskTab === k ? 'on' : '') + '" data-act="ttab" data-k="' + k + '">' + l + ' (' + scope.filter(F[k]).length + ')</button>').join('') + '</div>' + body + '</section>';
+};
+Object.assign(ACT, {
+  async naToggle(d) {
+    OPENROW[d.id] = !OPENROW[d.id] || !!d.scroll;
+    const t = S.tasks.find((x) => x.id === d.id);
+    if (d.scroll && t && taskTab !== 'all' && !({ open: OPEN.includes(t.status), late: isLate(t), blocked: t.status === 'blocked', done: t.status === 'done' })[taskTab]) taskTab = 'all';
+    render();
+    if (OPENROW[d.id]) { const r = document.querySelector('tr[data-task="' + d.id + '"]'); if (r && d.scroll) r.scrollIntoView({ block: 'center' }); }
+  },
+  async rowReview(d) {
+    const ok = d.ok === '1', why = (($('rr-' + d.id) || {}).value || '').trim();
+    if (!ok && !why) { banner('Ghi lý do trả lại để người làm biết sửa chỗ nào', 'err'); const i = $('rr-' + d.id); if (i) i.focus(); return; }
+    await run({ cmd: 'taskAction', id: d.id, action: ok ? 'review' : 'return', value: ok ? 'approve' : why }, ok ? 'Đã duyệt, Nhịp mở bước tiếp theo và báo người làm' : 'Đã trả lại kèm lý do, Nhịp đã nhắn người làm');
+  }
+});
+NA.uploader = (f) => send({ cmd: 'uploadFile', name: f.name, data: f.data });
+NA.onSubmit = async (key, p, done) => {
+  const id = key.slice(2), t = S.tasks.find((x) => x.id === id);
+  const r = await run({ cmd: 'submitOutput', taskId: id, note: p.note, files: p.files, links: p.links }, (x) => 'Đã nộp ' + (t ? N.E.outputName(t) : 'bản') + ' bản ' + x.v + ', chờ duyệt. Nhịp đã báo trưởng nhóm.');
+  if (r.ok) { NA.clear(key); render(); if (openTaskId) drawTask(); } else done();
+};
+
+// ---------- vẽ thêm sau mỗi lần trang vẽ lại ----------
+const _render = render;
+render = function () { _render(); if (S) paintLobar(); };
+
+// ---------- Trợ lý Nhịp ở góc phải ----------
+window.nhipReady.then(() => {
+  const start = () => {
+    if (!S || window.NhipBot._on) return; window.NhipBot._on = true;
+    const m = N.E.manager(S);
+    NhipBot.init({
+      scope: 'manager', name: m ? m.name : 'bạn',
+      suggest: N.E.chatSuggest ? N.E.chatSuggest(S, '', m, 'manager') : ['Có gì đang trễ không?', 'VGM là gì?'],
+      ask: (q, history) => { const ui = window.NhipUI && window.NhipUI(q); if (ui) return Promise.resolve(ui); return send({ cmd: 'chat', q, history }).then((r) => (r && r.ok === false && !r.answer ? { answer: r.error } : r)); },
+      onCode: (code) => {
+        const t = S.tasks.find((x) => x.code === code);
+        if (t) { openTaskId = t.id; drawTask(); return false; }
+        const sh = S.shipments.find((x) => x.code === code);
+        if (sh) { taskShip = sh.id; location.hash = 'tasks'; page = 'tasks'; render(); return false; }
+        return false;
+      }
+    });
+  };
+  const wait = setInterval(() => { if (S && window.nhipAuthed) { clearInterval(wait); start(); } }, 400);
+});

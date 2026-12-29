@@ -35,7 +35,7 @@ const shipOf = (t) => S.shipments.find((s) => s.id === t.shipmentId);
 
 // ---------- khung chung ----------
 const PAGES = [
-  ['overview', 'Tổng quan'], ['agent', 'AI Agent'], ['assign', 'Giao việc'], ['tasks', 'Công việc'], ['shipments', 'Lô hàng'], ['people', 'Nhân sự và vai trò'],
+  ['overview', 'Tổng quan'], ['outputs', 'Bản nộp'], ['agent', 'AI Agent'], ['assign', 'Giao việc'], ['tasks', 'Công việc'], ['shipments', 'Lô hàng'], ['people', 'Nhân sự và vai trò'],
   ['incidents', 'Sự cố'], ['materials', 'Tài liệu demo'], ['knowledge', 'Kiến thức'], ['report', 'Báo cáo tuần'], ['ask', 'Hỏi Nhịp'], ['log', 'Nhật ký'], ['demo', 'Kịch bản demo'], ['settings', 'Cài đặt và kết nối']
 ];
 function navHtml() {
@@ -43,7 +43,8 @@ function navHtml() {
   const pend = S.approvals.filter((a) => a.status === 'pending').length;
   const unreg = S.people.filter((p) => !p.chatId && !p.groupUid).length;
   const incOpen = (S.incidents || []).filter((i) => i.status !== 'closed').length;
-  const badge = { incidents: incOpen ? '<span class="badge">' + incOpen + '</span>' : '', overview: pend ? '<span class="badge amb">' + pend + '</span>' : '', tasks: late ? '<span class="badge">' + late + '</span>' : '', people: unreg ? '<span class="badge amb" title="Chưa đăng ký Zalo">' + unreg + '</span>' : '' };
+  const nSub = S.approvals.filter((a) => a.kind === 'review' && a.status === 'pending').length;
+  const badge = { outputs: nSub ? '<span class="badge amb">' + nSub + '</span>' : '', incidents: incOpen ? '<span class="badge">' + incOpen + '</span>' : '', overview: pend ? '<span class="badge amb">' + pend + '</span>' : '', tasks: late ? '<span class="badge">' + late + '</span>' : '', people: unreg ? '<span class="badge amb" title="Chưa đăng ký Zalo">' + unreg + '</span>' : '' };
   return PAGES.map(([k, l]) => '<a href="#' + k + '" class="' + (page === k ? 'on' : '') + '">' + l + (badge[k] || '') + '</a>').join('');
 }
 function connHtml() {

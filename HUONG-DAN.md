@@ -46,23 +46,24 @@ Chưa gắn thì trang Cài đặt báo đỏ "chưa gắn Upstash" và dữ li�
 
 ## Nộp việc ở đâu
 
-- **Nhân viên:** mở link trang việc riêng (bot gửi khi đăng ký). Mỗi việc có nút Nhận việc, ô ghi chú, ô link file (Google Drive, Zalo Cloud), nút Nộp bản hoặc Báo xong, nút Báo vướng. Hoặc nhắn bot `xong NH-007`, `nộp NH-007 đã cân lại`.
-- **Trưởng nhóm:** Tổng quan > Cần bạn quyết, hoặc bấm vào một việc để mở ô chi tiết: xem các bản đã nộp, Duyệt hoặc Trả lại kèm lý do, nộp thay khi nhân viên gửi file qua kênh khác. Trên Zalo: `duyệt NH-007` hoặc `trả NH-007 <lý do>`.
-- VGM, draft B/L và debit note phải được duyệt mới chuyển bước. Bản mới tự làm bản cũ hết hiệu lực.
+- **Trang quản lý, tab Công việc:** chọn lô ở thanh ngang trên cùng (mỗi ô lô có tiến độ, mốc gần nhất, số việc trễ, số bản chờ duyệt). Việc có output (Phiếu VGM, Draft B/L, Debit note) có cột Output: bấm **Nộp file**, chọn hoặc kéo nhiều tệp (PDF, ảnh, Excel, Word, mỗi tệp tối đa 3 MB, ảnh lớn được tự nén), thêm link Drive nếu cần, ghi chú. Nút Nộp chỉ bật khi đã có ít nhất một tệp hoặc một link. Trưởng nhóm duyệt hoặc trả lại ngay trong bảng.
+- **Nhân viên:** trang việc riêng (bot gửi link khi đăng ký, nhắn `link` để lấy lại) có cùng khối nộp nhiều tệp.
+- **Zalo:** `nộp NH-007 <link Google Drive>`. Báo `xong NH-007` mà không có file thì Nhịp chưa ghi bản nộp và gửi lại link trang việc riêng để tải file lên.
+- **Trang Bản nộp:** xem mọi bản đã nộp kèm tệp, lọc theo lô ở thanh trên cùng.
+- Tệp lưu trong Upstash, giữ 45 ngày, tổng tối đa khoảng 150 MB. Link mở tệp có mã riêng: ai có link mới mở được.
 
-## Kịch bản demo 10 phút
+## Trợ lý Nhịp ở góc phải
 
-Mã việc (NH-001, NH-007) có thể khác, xem ở trang Công việc.
+Mọi trang (cả trang việc riêng của nhân viên) có nút con Nhịp ở góc phải dưới. Hỏi tình hình lô (gõ mã lô, số booking, số cont hoặc tên khách), việc nên làm trước, ai đang trễ, bản nào chờ duyệt, hoặc kiến thức nghiệp vụ (VGM, telex release, DEM/DET, rớt tàu, hàng nguy hiểm). Có Gemini thì Nhịp tự gọi công cụ đọc dữ liệu rồi trả lời; hết hạn mức thì trả lời bằng dữ liệu và kho kiến thức, không im lặng. Bấm vào mã việc hoặc mã lô trong câu trả lời để mở thẳng.
 
-1. **Nhận booking:** trưởng nhóm vào Tài liệu demo > booking PDF > Đưa vào Nhịp > duyệt. Bốn điện thoại nhận tin riêng kèm hướng dẫn, đồng thời có email.
-2. **Nhận và xong việc:** Bách nhắn `xong NH-001`; Hiếu (OPS) nhắn `xong NH-003`. Bước sau tự mở và Nhịp báo người kế tiếp.
-3. **Nộp và duyệt:** Hiếu nhắn `xong NH-007` (VGM). Nhịp ghi là nộp bản 1, chờ trưởng nhóm duyệt. Trưởng nhóm nhắn `trả NH-007 trọng lượng lệch packing list`. Hiếu nhắn `nộp NH-007 đã cân lại`, rồi trưởng nhóm nhắn `duyệt NH-007`.
-4. **Sự cố, nhắn tự do:** Hiếu nhắn "cont DEMU7781230 bị móp góc phải, em đang ở depot". Nhịp mở sự cố, phân công 3 người, trang Sự cố hiện dự báo các mốc bị ảnh hưởng.
-5. **Chi phí phát sinh:** Hiếu nhắn "phí nâng hạ 350k lô HCM-0412". Nhịp ghi vào lô, báo Sales xin khách xác nhận.
-6. **Agent tư vấn:** Bách nhắn "khách hỏi lô của họ sao rồi, em trả lời sao". Nhịp soạn sẵn tin cho khách, chờ trưởng nhóm duyệt, không tự gửi khách.
-7. **Chủ động dự báo:** bấm +1 ngày ở góc trái. Nhịp nhắn trưởng nhóm khi một lô sắp trễ, kèm việc đang chặn và gợi ý người làm cùng.
-8. **Đóng lô:** trang Lô hàng > Xong vận hành, Xong tài chính, Khoá lô. Nhịp không cho khoá khi còn việc hay chi phí chưa duyệt.
-9. **Báo cáo:** trang Báo cáo tuần > Gửi email kèm Excel và Word.
+## Nhịp 3.0 có gì mới
+
+- **Giao diện mới, sáng và tối** (nút trên thanh trên cùng). Thanh trên cùng luôn cho biết đang xem dữ liệu thật hay đang tua giờ mô phỏng, và số sự cố đang mở.
+- **Hồ sơ lô 360**: hải trình trên bản đồ (tàu chạy theo ETD/ETA), thời tiết biển thật từ Open-Meteo tại từng điểm trên tuyến, mô hình 3D lô hàng (cont đứng đúng chặng: depot, kho khách, bãi cảng, trên tàu), giải trình quyết định, phát lại chuỗi hành động của agent, DEM/DET và hạn L/C, soạn tin 4 bên.
+- **Ứng phó sự cố**: 6 bước, người được giao phải xác nhận (web hoặc Zalo "nhận SC-001 ghi chú"); quá 30 phút chưa ai nhận thì Nhịp leo thang lên trưởng nhóm.
+- **Kiểm chứng và kiểm thử**: bảng sức khoẻ từng nguồn dữ liệu, 4 kịch bản thử ngoại lệ, 12 kiểm thử logic chạy ngay trên web.
+- **Demo 3 màn**: nút trên thanh trên cùng, bấm một lần cho từng bước trình bày.
+- **Trợ lý Nhịp**: nói bằng micro, đọc to câu trả lời, ra lệnh mở màn hình ("mở bản đồ", "mở 3D", "chạy kiểm thử").
 
 ## Thầy hỏi "AI agent ở đâu?"
 

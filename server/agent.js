@@ -26,7 +26,7 @@ function context(S, actor, channel) {
   return [
     'Bây giờ: ' + U.when(now) + (S.offsetMs ? ' (đồng hồ demo đã tua)' : ''),
     'Người đang nhắn: ' + (actor ? actor.name + ' · ' + role(actor.role) + (isMgr ? ' (trưởng nhóm)' : '') : 'người chưa đăng ký với Nhịp'),
-    'Kênh: ' + ({ private: 'Zalo nhắn riêng', group: 'nhóm Zalo của đội', web: 'trang quản lý Nhịp' }[channel] || channel),
+    'Kênh: ' + ({ private: 'Zalo nhắn riêng', group: 'nhóm Zalo của đội', web: 'trang quản lý Nhịp', chat: 'khung chat trợ lý trên web Nhịp' }[channel] || channel),
     'Đội: ' + S.people.map((p) => p.name + ' (' + role(p.role) + (p.away ? ', đang vắng' : '') + ')').join(', '),
     actor ? 'Việc đang mở của ' + actor.name + ' (xếp theo thời gian dư):\n' + (mine.map((t) => '- ' + taskLine(S, t)).join('\n') || '- không có') : '',
     'Lô đang chạy:\n' + (ships.map((x) => '- ' + x).join('\n') || '- chưa có lô'),
@@ -49,12 +49,21 @@ Cách làm việc:
 10. Người chưa đăng ký: chỉ trả lời thông tin chung và hướng dẫn nhắn "đăng ký <tên>"; không thao tác dữ liệu.
 Văn phong: tiếng Việt, thân thiện, ngắn (tối đa khoảng 8 dòng), gọi người nhắn bằng tên, xưng Nhịp. Không dùng markdown, không dùng dấu ba chấm; liệt kê bằng gạch đầu dòng "-".`;
 
+const CHAT_ADD = `
+CHẾ ĐỘ KHUNG CHAT TRÊN WEB (người dùng đang hỏi trong ô chat góc phải):
+- Trả lời như một chuyên viên điều phối giàu kinh nghiệm: đi thẳng vào ý chính ở câu đầu, sau đó mới tới chi tiết.
+- Câu hỏi về lô, việc, người, tiến độ, rủi ro: luôn gọi công cụ (tra_lo, tim_kiem, danh_sach_viec, tong_quan, bao_cao_rui_ro) rồi mới trả lời; nêu mã việc, giờ, tên người cụ thể.
+- Câu hỏi kiến thức: dựa vào mục KIẾN THỨC LIÊN QUAN bên dưới và công cụ tra_kien_thuc; giải thích bằng ví dụ gắn với lô đang chạy nếu hợp; nói rõ khi một con số tuỳ hãng tàu hoặc hợp đồng.
+- Câu hỏi "nên làm gì": đưa các bước đánh số, ai làm, làm trước mốc nào.
+- So sánh hai khái niệm: nêu điểm giống, điểm khác, khi nào dùng cái nào.
+- Có thể dài tới khoảng 14 dòng khi cần. Vẫn không dùng markdown (không dấu sao, không dấu thăng), không dùng dấu ba chấm; liệt kê bằng "-" hoặc "1.".
+- Kết thúc bằng một câu gợi ý việc nên làm tiếp nếu có.`;
 const S_ = (d) => ({ type: 'STRING', description: d });
 const TOOLS = [
   { name: 'tra_lo', description: 'Xem chi tiết một lô: các mốc cut-off, dự báo kịp hay trễ, rủi ro, chứng từ, việc và người phụ trách, chi phí phát sinh, trạng thái đóng lô.', parameters: { type: 'OBJECT', properties: { ma_lo: S_('Mã lô hoặc số booking, ví dụ HCM-0412') }, required: ['ma_lo'] } },
   { name: 'danh_sach_viec', description: 'Liệt kê việc, xếp theo thời gian dư. Lọc theo người và/hoặc lô.', parameters: { type: 'OBJECT', properties: { nguoi: S_('Tên người, bỏ trống là tất cả'), ma_lo: S_('Mã lô, bỏ trống là tất cả'), ca_viec_xong: { type: 'BOOLEAN', description: 'true để gồm cả việc đã xong' } } } },
   { name: 'cap_nhat_viec', description: 'Cập nhật một việc: nhan (nhận việc), xong (làm xong; với VGM, draft B/L, debit note thì thành nộp bản chờ duyệt), vuong (báo vướng kèm lý do), tien_do (báo phần trăm), gia_han (xin dời hạn, nhân viên thì thành đề xuất chờ duyệt).', parameters: { type: 'OBJECT', properties: { ma_viec: S_('Mã việc dạng NH-001'), hanh_dong: { type: 'STRING', enum: ['nhan', 'xong', 'vuong', 'tien_do', 'gia_han'] }, ghi_chu: S_('Lý do vướng, hoặc mô tả'), phan_tram: { type: 'NUMBER' }, han_moi: S_('Hạn mới bằng tiếng Việt, ví dụ "17h mai"') }, required: ['ma_viec', 'hanh_dong'] } },
-  { name: 'nop_ket_qua', description: 'Nộp output của một việc để trưởng nhóm duyệt (có đánh số bản, bản cũ tự hết hiệu lực).', parameters: { type: 'OBJECT', properties: { ma_viec: S_('Mã việc'), ghi_chu: S_('Mô tả bản nộp, ví dụ đã sửa số cont') }, required: ['ma_viec'] } },
+  { name: 'nop_ket_qua', description: 'Nộp output của một việc để trưởng nhóm duyệt (có đánh số bản, bản cũ tự hết hiệu lực). Bắt buộc có link file (https); không có link thì hướng dẫn người nhắn tải file lên trang việc riêng.', parameters: { type: 'OBJECT', properties: { ma_viec: S_('Mã việc'), ghi_chu: S_('Mô tả bản nộp, ví dụ đã sửa số cont'), link: S_('Link file https, ví dụ Google Drive') }, required: ['ma_viec'] } },
   { name: 'duyet_ket_qua', description: 'Chỉ trưởng nhóm: duyệt hoặc trả lại bản nộp đang chờ của một việc.', parameters: { type: 'OBJECT', properties: { ma_viec: S_('Mã việc'), dong_y: { type: 'BOOLEAN' }, ly_do: S_('Lý do trả lại') }, required: ['ma_viec', 'dong_y'] } },
   { name: 'bao_su_co', description: 'Mở sự cố cho một lô, Nhịp tự phân công các bước xử lý theo vai trò. Loại: ' + Object.keys(SOP.INCIDENTS).map((k) => k + ' (' + SOP.INCIDENTS[k].label + ')').join(', '), parameters: { type: 'OBJECT', properties: { loai: { type: 'STRING', enum: Object.keys(SOP.INCIDENTS) }, mo_ta: S_('Mô tả sự cố'), ma_lo: S_('Mã lô nếu biết'), container: S_('Số container nếu có') }, required: ['loai', 'mo_ta'] } },
   { name: 'ghi_chi_phi', description: 'Ghi chi phí phát sinh ngoài báo giá vào lô (OPS trả tại hiện trường, phí sửa vận đơn, lưu bãi). Chưa có khách đồng ý thì Nhịp xin duyệt.', parameters: { type: 'OBJECT', properties: { ma_lo: S_('Mã lô'), so_tien_vnd: { type: 'NUMBER' }, noi_dung: S_('Chi cho việc gì'), khach_da_dong_y: { type: 'BOOLEAN' } }, required: ['so_tien_vnd', 'noi_dung'] } },
@@ -62,7 +71,9 @@ const TOOLS = [
   { name: 'giao_lai', description: 'Chỉ trưởng nhóm: giao lại một việc cho người khác, Nhịp gửi hướng dẫn cho người mới.', parameters: { type: 'OBJECT', properties: { ma_viec: S_('Mã việc'), ten: S_('Tên người nhận') }, required: ['ma_viec', 'ten'] } },
   { name: 'de_xuat_cho_truong_nhom', description: 'Soạn một đề xuất chờ trưởng nhóm duyệt: tin gửi khách, đồng ý chi thêm, xin hãng tàu gia hạn, nhận trách nhiệm.', parameters: { type: 'OBJECT', properties: { tieu_de: S_('Tiêu đề ngắn'), noi_dung: S_('Nội dung đầy đủ, nếu là tin gửi khách thì viết sẵn để copy') }, required: ['tieu_de', 'noi_dung'] } },
   { name: 'ban_giao', description: 'Soạn bản bàn giao: việc đang làm, đã làm tới đâu, đang chờ ai, rủi ro. Theo người hoặc theo lô.', parameters: { type: 'OBJECT', properties: { ten: S_('Tên người'), ma_lo: S_('Mã lô') } } },
-  { name: 'tra_kien_thuc', description: 'Tra thuật ngữ và kiến thức nghiệp vụ forwarder trong kho kiến thức của Nhịp.', parameters: { type: 'OBJECT', properties: { tu_khoa: S_('Thuật ngữ, ví dụ VGM, telex release') }, required: ['tu_khoa'] } },
+  { name: 'tong_quan', description: 'Tổng quan toàn đội lúc này: các lô đang chạy, tiến độ, dự báo, rủi ro, việc trễ, đang vướng, sắp đến hạn, mục chờ duyệt.', parameters: { type: 'OBJECT', properties: {} } },
+  { name: 'tim_kiem', description: 'Tìm lô theo số booking, số container, tên khách hàng hoặc tên tàu; trả về tình hình đầy đủ của lô tìm được.', parameters: { type: 'OBJECT', properties: { tu_khoa: S_('Số booking, số cont, tên khách hoặc tên tàu') }, required: ['tu_khoa'] } },
+  { name: 'tra_kien_thuc', description: 'Tra thuật ngữ, kiến thức nghiệp vụ và kinh nghiệm xử lý tình huống forwarder trong kho kiến thức của Nhịp (trả về vài mục liên quan nhất).', parameters: { type: 'OBJECT', properties: { tu_khoa: S_('Thuật ngữ, ví dụ VGM, telex release') }, required: ['tu_khoa'] } },
   { name: 'bao_cao_rui_ro', description: 'Tổng hợp rủi ro hiện tại: việc trễ, sắp đến hạn, đang vướng, lô dự báo trễ.', parameters: { type: 'OBJECT', properties: {} } },
   { name: 'dong_lo', description: 'Xác nhận đóng lô theo mức: ops (xong vận hành), fin (xong tài chính), lock (khoá lô, chỉ trưởng nhóm). Nhịp kiểm tra điều kiện trước.', parameters: { type: 'OBJECT', properties: { ma_lo: S_('Mã lô'), muc: { type: 'STRING', enum: ['ops', 'fin', 'lock'] } }, required: ['ma_lo', 'muc'] } },
   { name: 'lenh_nhanh', description: 'Gửi một câu lệnh có sẵn của Nhịp, ví dụ: "mai em nghỉ ốm" (xin vắng, Nhịp tự bàn giao khi được duyệt), "huỷ lô HCM-0412", "dời cut-off SI lô HCM-0412 sang 14h mai", "báo cáo tuần", "phép còn".', parameters: { type: 'OBJECT', properties: { cau: S_('Câu lệnh') }, required: ['cau'] } }
@@ -100,7 +111,7 @@ async function exec(name, a, { actorId, chatId, channel, read, txn }) {
       if (!cmd) return { loi: 'Hành động không hợp lệ' };
       return { ket_qua: say(S, actor, cmd) };
     });
-    case 'nop_ket_qua': return act((S, actor) => ({ ket_qua: say(S, actor, 'nộp ' + (taskBy(S, a.ma_viec) || {}).code + ' ' + (a.ghi_chu || '')) }));
+    case 'nop_ket_qua': return act((S, actor) => ({ ket_qua: say(S, actor, 'nộp ' + (taskBy(S, a.ma_viec) || {}).code + ' ' + (a.ghi_chu || '') + ' ' + (a.link || '')) }));
     case 'duyet_ket_qua': return act((S, actor) => { const t = taskBy(S, a.ma_viec); if (!t) return { loi: 'Không thấy việc ' + a.ma_viec }; const r = E.reviewOutput(S, t, !!a.dong_y, actor.name, a.ly_do); return r.error ? { loi: r.error } : { ket_qua: a.dong_y ? 'Đã duyệt bản ' + r.v + ' của ' + t.code : 'Đã trả lại bản ' + r.returned + ' của ' + t.code + ' cho ' + pname(S, t.personId) }; });
     case 'bao_su_co': return act((S, actor) => {
       const sh = a.ma_lo ? shipBy(S, a.ma_lo) : null;
@@ -124,7 +135,9 @@ async function exec(name, a, { actorId, chatId, channel, read, txn }) {
       const p = E.findPerson(S0, a.ten || (actor0 && actor0.name)); if (!p) return { loi: 'Không rõ người cần bàn giao' };
       return { nguoi: p.name, viec: S0.tasks.filter((t) => t.personId === p.id && OPEN.includes(t.status)).map((t) => { const sh = S0.shipments.find((x) => x.id === t.shipmentId); return taskLine(S0, t) + (sh ? ' | lô ' + sh.code : '') + (t.progress ? ' | đã làm ' + t.progress + '%' : '') + ((t.history || []).length ? ' | gần nhất: ' + t.history[t.history.length - 1].text : ''); }), nguoi_thay_goi_y: (E.backupFor(S0, p) || {}).name || '', bay_gio: U.when(now) };
     }
-    case 'tra_kien_thuc': return { ket_qua: (E.kbLookup && E.kbLookup(a.tu_khoa + ' là gì')) || 'Kho kiến thức chưa có mục này' };
+    case 'tra_kien_thuc': { const hits = E.kbSearch(a.tu_khoa, 4); return hits.length ? { muc: hits } : { ket_qua: (E.kbLookup && E.kbLookup(a.tu_khoa + ' là gì')) || 'Kho kiến thức chưa có mục này, trả lời theo thông lệ chung và nói rõ là cần kiểm tra lại với hãng tàu hoặc hợp đồng' }; }
+    case 'tong_quan': return { ket_qua: E.chatRules(S0, 'tổng quan tình hình', actor0, 'manager') };
+    case 'tim_kiem': { const l = E.findShips(S0, a.tu_khoa); return l.length ? { lo: l.slice(0, 3).map((sh) => E.shipStatusText(S0, sh)) } : { loi: 'Không tìm thấy lô nào khớp ' + a.tu_khoa, cac_lo: S0.shipments.map((x) => x.code + ' ' + (x.customer || '') + ' ' + (x.booking || '')) }; }
     case 'bao_cao_rui_ro': return { ket_qua: E.riskText(S0) };
     case 'dong_lo': return act((S, actor, isMgr) => { const sh = shipBy(S, a.ma_lo); if (!sh) return { loi: 'Không có lô ' + a.ma_lo }; if (a.muc === 'lock' && !isMgr) return { loi: 'Chỉ trưởng nhóm khoá lô' }; const r = E.closeShipment(S, sh.id, a.muc, actor.name); return r.error ? { loi: r.error } : { ket_qua: 'Đã xác nhận ' + E.CLOSE[a.muc].toLowerCase() + ' lô ' + sh.code }; });
     case 'lenh_nhanh': return act((S, actor) => ({ ket_qua: say(S, actor, String(a.cau || '')) }));
@@ -145,7 +158,8 @@ async function gem(key, model, body) {
   if (!r.ok) { const details = (j && j.error && j.error.details) || []; const err = { code: r.status === 429 && /PerDay/i.test(JSON.stringify(details)) ? 'DAILY_QUOTA' : r.status, message: (j && j.error && j.error.message) || 'HTTP ' + r.status }; throw Object.assign(new Error(err.message), { gem: err }); }
   return j;
 }
-function fallback(S, actor, text) {
+function fallback(S, actor, text, mode) {
+  if (mode) return E.chatRules(S, text, actor, mode);
   if (!actor) return 'Chào bạn. Nhịp là trợ lý điều phối của đội. Muốn nhận việc từ Nhịp, nhắn riêng cho bot: "đăng ký <tên của bạn>". Tên trong đội: ' + S.people.map((p) => p.name).join(', ') + '.';
   const a = E.answer(S, text, actor); if (a) return a;
   const plan = E.planText(S, actor);
@@ -153,23 +167,26 @@ function fallback(S, actor, text) {
 }
 
 // Chạy agent. Trả về { text, by: 'gemini' | 'rules', tools: [tên công cụ đã gọi] }
-async function run({ text, actorId, chatId, channel, key, model, read, txn, onError, onOk }) {
+async function run({ text, actorId, chatId, channel, key, model, read, txn, onError, onOk, history, mode }) {
   const S = await read();
   const actor = S.people.find((p) => p.id === actorId) || null;
-  if (!key) return { text: fallback(S, actor, text), by: 'rules', tools: [] };
+  if (!key) return { text: fallback(S, actor, text, mode), by: 'rules', tools: [] };
   const m = await pickModel(key, model);
-  const contents = [{ role: 'user', parts: [{ text: 'NGỮ CẢNH (dữ liệu thật của Nhịp lúc này):\n' + context(S, actor, channel) + '\n\nTIN NHẮN: ' + text }] }];
+  const kb = mode ? E.kbSearch(text, 3) : [];
+  const contents = (history || []).filter((m) => m.text).map((m) => ({ role: m.role === 'model' ? 'model' : 'user', parts: [{ text: m.text }] }));
+  while (contents.length && contents[0].role !== 'user') contents.shift();
+  contents.push({ role: 'user', parts: [{ text: 'NGỮ CẢNH (dữ liệu thật của Nhịp lúc này):\n' + context(S, actor, channel) + (kb.length ? '\n\nKIẾN THỨC LIÊN QUAN (kho kiến thức của Nhịp):\n' + kb.map((h) => '[' + h.title + ' | ' + h.src + '] ' + h.text).join('\n') : '') + '\n\nTIN NHẮN: ' + text }] });
   const used = [];
   try {
     for (let round = 0; round < 4; round++) {
-      const j = await gem(key, m, { systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: TOOLS }], toolConfig: { functionCallingConfig: { mode: 'AUTO' } }, generationConfig: { temperature: 0.3, maxOutputTokens: 900 } });
+      const j = await gem(key, m, { systemInstruction: { parts: [{ text: SYSTEM + (mode ? CHAT_ADD : '') }] }, contents, tools: [{ functionDeclarations: TOOLS }], toolConfig: { functionCallingConfig: { mode: 'AUTO' } }, generationConfig: { temperature: mode ? 0.4 : 0.3, maxOutputTokens: mode ? 1400 : 900 } });
       const cand = j.candidates && j.candidates[0];
       const parts = (cand && cand.content && cand.content.parts) || [];
       const calls = parts.filter((p) => p.functionCall);
       if (!calls.length) {
         const out = parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('').replace(/\*\*/g, '').replace(/…|\.\.\./g, '.').trim();
         if (onOk) await onOk(m);
-        return { text: out || fallback(await read(), actor, text), by: out ? 'gemini' : 'rules', tools: used };
+        return { text: out || fallback(await read(), actor, text, mode), by: out ? 'gemini' : 'rules', tools: used };
       }
       contents.push(cand.content);
       const resp = [];
@@ -184,7 +201,7 @@ async function run({ text, actorId, chatId, channel, key, model, read, txn, onEr
   } catch (e) {
     if (e.gem && onError) await onError(e.gem);
     const S2 = await read();
-    return { text: (used.length ? 'Nhịp đã làm: ' + used.join(', ') + '.\n' : '') + fallback(S2, actor, text), by: 'rules', tools: used };
+    return { text: (used.length ? 'Nhịp đã làm: ' + used.join(', ') + '.\n' : '') + fallback(S2, actor, text, mode), by: 'rules', tools: used };
   }
 }
 module.exports = { run, TOOLS, exec, context };

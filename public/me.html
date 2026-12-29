@@ -33,6 +33,10 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;margin-top:8px}
 ol{margin:6px 0 0 18px;padding:0}
 .empty{color:var(--mute);text-align:center;padding:24px}
 pre{white-space:pre-wrap;font:inherit;margin:0}
+.atts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.att{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:13px;color:var(--wine);text-decoration:none}
+.blk{margin-top:8px}
+main{padding-bottom:96px}
 </style>
 </head>
 <body>
@@ -41,6 +45,8 @@ pre{white-space:pre-wrap;font:inherit;margin:0}
   <div id="msg" aria-live="polite"></div>
   <div id="app"><p class="empty">Đang tải việc của bạn</p></div>
 </main>
+<script src="/attach.js"></script>
+<script src="/bot.js"></script>
 <script>
 (function () {
   var token = new URLSearchParams(location.search).get('t') || '';
@@ -50,23 +56,29 @@ pre{white-space:pre-wrap;font:inherit;margin:0}
   function msg(t, cls) { document.getElementById('msg').innerHTML = t ? '<div class="banner ' + cls + '">' + h(t) + '</div>' : ''; }
   var ST = { waiting: ['Chờ bước trước', ''], todo: ['Chưa nhận', 'warn'], accepted: ['Đang làm', ''], blocked: ['Đang vướng', 'late'], done: ['Đã duyệt xong', 'ok'] };
   var VS = { pending: 'chờ duyệt', approved: 'đã duyệt', returned: 'bị trả lại', superseded: 'hết hiệu lực' };
+  function atts(v) {
+    var fs = (v.files || []).map(function (f) { return '<a class="att" href="' + h(f.url) + '" target="_blank" rel="noopener">' + h(f.name) + '</a>'; }).join('');
+    var ls = (v.links || []).map(function (l) { return '<a class="att" href="' + h(l) + '" target="_blank" rel="noopener">' + h(l.replace(/^https:\/\//, '').slice(0, 40)) + '</a>'; }).join('');
+    return fs || ls ? '<div class="atts">' + fs + ls + '</div>' : '';
+  }
   function card(t) {
     var pend = t.versions.some(function (v) { return v.status === 'pending'; });
     var st = pend ? ['Đã nộp, chờ duyệt', 'sub'] : (ST[t.status] || [t.status, '']);
     var slack = t.slack == null ? '' : (t.slack < 0 ? '<span class="pill late">thiếu ' + dur(t.slack) + '</span>' : '<span class="pill">dư ' + dur(t.slack) + '</span>');
     var out = '<div class="card" id="c-' + t.id + '"><div class="row"><b>' + h(t.code) + '</b>' + (t.ship ? '<span class="meta">lô ' + h(t.ship) + '</span>' : '') + '<span class="pill ' + st[1] + '">' + st[0] + '</span>' + slack + '</div>' +
-      '<h3>' + h(t.title) + '</h3><div class="meta">Hạn ' + h(t.dueText) + (t.needsReview ? ' · cần nộp ' + h(t.output) + ' để trưởng nhóm duyệt' : '') + '</div>' +
+      '<h3>' + h(t.title) + '</h3><div class="meta">Hạn ' + h(t.dueText) + (t.needsReview ? ' · nộp ' + h(t.output) + ' kèm file để trưởng nhóm duyệt' : '') + '</div>' +
       (t.blockReason ? '<div class="meta" style="color:var(--bad)">Vướng: ' + h(t.blockReason) + '</div>' : '');
     if (t.status !== 'done') {
-      if (t.status === 'waiting') out += '<p class="meta">Chờ ' + h(t.deps.join(', ')) + ' xong rồi mới tới lượt bạn.</p>';
+      if (t.status === 'waiting') out += '<p class="meta">Chờ ' + h(t.deps.join(', ')) + ' xong rồi mới tới lượt bạn. Nhịp sẽ nhắn khi tới lượt.</p>';
       else {
-        out += '<div class="row" style="margin-top:10px">' + (t.status === 'todo' ? '<button class="pri" data-a="accept" data-id="' + t.id + '">Nhận việc</button>' : '') + '</div>' +
-          '<div class="form"><label class="meta" for="n-' + t.id + '">' + (t.needsReview ? 'Ghi chú bản nộp (đã sửa gì, khớp chứng từ nào)' : 'Ghi chú kết quả (không bắt buộc)') + '</label><textarea id="n-' + t.id + '"></textarea>' +
-          '<label class="meta" for="l-' + t.id + '">Link file (Google Drive, Zalo Cloud)</label><input id="l-' + t.id + '" inputmode="url" placeholder="https://">' +
-          '<div class="row"><button class="pri" data-a="submit" data-id="' + t.id + '">' + (t.needsReview ? 'Nộp bản ' + (t.versions.filter(function (v) { return v.status !== 'superseded'; }).length + 1) : 'Báo xong') + '</button><button data-a="blocked" data-id="' + t.id + '">Báo vướng (ghi lý do ở ô trên)</button></div></div>';
+        var n = t.versions.filter(function (v) { return v.status !== 'superseded'; }).length + 1, key = 'm-' + t.id;
+        NA.opts[key] = t.needsReview ? { label: 'Nộp bản ' + n, need: true, noteLabel: 'Ghi chú cho trưởng nhóm: bản này gồm gì, đã sửa chỗ nào' } : { label: 'Báo xong', need: false, noteLabel: 'Ghi chú kết quả (không bắt buộc), có thể kèm ảnh hoặc biên lai' };
+        out += (t.status === 'todo' ? '<div class="row" style="margin-top:10px"><button class="pri" data-a="accept" data-id="' + t.id + '">Nhận việc</button><span class="meta">Bấm để Nhịp biết bạn đã nhận</span></div>' : '') +
+          NA.html(key, NA.opts[key]) +
+          '<details class="blk"><summary>Báo vướng</summary><div class="form"><textarea id="b-' + t.id + '" placeholder="Vướng gì, đang chờ ai, ví dụ: khách chưa gửi invoice" aria-label="Lý do vướng"></textarea><div class="row"><button data-a="blocked" data-id="' + t.id + '">Gửi báo vướng</button></div></div></details>';
       }
     }
-    if (t.versions.length) out += '<div class="ver"><b>Các bản đã nộp</b>' + t.versions.slice().reverse().map(function (v) { return '<div>Bản ' + v.v + ' · ' + h(v.at) + ' · <b>' + (VS[v.status] || v.status) + '</b>' + (v.reviewedBy ? ' (' + h(v.reviewedBy) + ')' : '') + (v.reason ? '<br><span style="color:var(--bad)">Lý do trả lại: ' + h(v.reason) + '</span>' : '') + (v.note ? '<br><span class="meta">' + h(v.note) + '</span>' : '') + (v.link ? '<br><a href="' + h(v.link) + '" target="_blank" rel="noopener">Mở file</a>' : '') + '</div>'; }).join('') + '</div>';
+    if (t.versions.length) out += '<div class="ver"><b>Các bản đã nộp</b>' + t.versions.slice().reverse().map(function (v) { return '<div>Bản ' + v.v + ' · ' + h(v.at) + ' · <b>' + (VS[v.status] || v.status) + '</b>' + (v.reviewedBy ? ' (' + h(v.reviewedBy) + ')' : '') + (v.reason ? '<br><span style="color:var(--bad)">Lý do trả lại: ' + h(v.reason) + '</span>' : '') + (v.note ? '<br>' + h(v.note) : '') + atts(v) + '</div>'; }).join('') + '</div>';
     if (t.steps && t.steps.length) out += '<details><summary>Cách làm</summary><ol>' + t.steps.map(function (s) { return '<li>' + h(s) + '</li>'; }).join('') + '</ol></details>';
     return out + '</div>';
   }
@@ -82,21 +94,31 @@ pre{white-space:pre-wrap;font:inherit;margin:0}
     fetch('/api/me?t=' + encodeURIComponent(token)).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) { document.getElementById('app').innerHTML = '<div class="card empty">' + h(j.error) + '</div>'; return; }
       var typing = document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName) && document.activeElement.value;
-      V = j.view; if (!typing) render();
+      V = j.view; if (!typing) render(); startBot();
     }).catch(function () { msg('Chưa kết nối được máy chủ Nhịp. Kiểm tra mạng rồi tải lại trang.', 'err'); });
   }
+  function post(body) { return fetch('/api/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ t: token }, body)) }).then(function (r) { return r.json(); }); }
+  function done(j) { busy = false; if (j.view) { V = j.view; render(); } msg(j.ok ? (j.reply || 'Đã ghi') : j.error, j.ok ? 'ok' : 'err'); scrollTo(0, 0); }
+  NA.uploader = function (f) { return post({ action: 'upload', name: f.name, data: f.data }); };
+  NA.onSubmit = function (key, p, reenable) {
+    var id = key.slice(2); busy = true; msg('');
+    post({ action: 'submit', taskId: id, note: p.note, files: p.files, links: p.links }).then(function (j) { if (j.ok) NA.clear(key); else reenable(); done(j); })
+      .catch(function () { busy = false; reenable(); msg('Chưa gửi được, kiểm tra mạng rồi bấm lại. Tệp đã tải vẫn còn.', 'err'); });
+  };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-a]'); if (!b || busy) return;
-    var id = b.dataset.id, a = b.dataset.a;
-    var note = (document.getElementById('n-' + id) || {}).value || '', link = ((document.getElementById('l-' + id) || {}).value || '').trim();
-    if (a === 'blocked' && !note.trim()) { msg('Ghi lý do vướng vào ô ghi chú trước', 'err'); document.getElementById('n-' + id).focus(); return; }
-    if (link && !/^https?:\/\//.test(link)) { msg('Link file phải bắt đầu bằng https://', 'err'); return; }
+    var id = b.dataset.id, a = b.dataset.a, note = '';
+    if (a === 'blocked') { note = ((document.getElementById('b-' + id) || {}).value || '').trim(); if (!note) { msg('Ghi lý do vướng trước', 'err'); document.getElementById('b-' + id).focus(); return; } }
     busy = true; b.disabled = true; msg('');
-    fetch('/api/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: a, taskId: id, note: note, link: link }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { busy = false; if (j.view) { V = j.view; render(); } msg(j.ok ? (j.reply || 'Đã ghi') : j.error, j.ok ? 'ok' : 'err'); scrollTo(0, 0); })
-      .catch(function () { busy = false; b.disabled = false; msg('Chưa gửi được, kiểm tra mạng rồi bấm lại.', 'err'); });
+    post({ action: a, taskId: id, note: note }).then(done).catch(function () { busy = false; b.disabled = false; msg('Chưa gửi được, kiểm tra mạng rồi bấm lại.', 'err'); });
   });
+  var botOn = false;
+  function startBot() {
+    if (botOn || !V || !window.NhipBot) return; botOn = true;
+    NhipBot.init({ scope: 'staff-' + token.slice(0, 6), name: V.name, suggest: ['Hôm nay tôi nên làm gì trước?', 'VGM là gì?', 'Rớt tàu thì làm gì?'],
+      ask: function (q, history) { return post({ action: 'chat', q: q, history: history }); },
+      onCode: function (code) { var el = null; V.open.concat(V.done).forEach(function (t) { if (t.code === code) el = document.getElementById('c-' + t.id); }); if (el) { NhipBot.close && NhipBot.close(); el.scrollIntoView({ block: 'center' }); return true; } return false; } });
+  }
   load(); setInterval(function () { if (document.visibilityState === 'visible' && !busy) load(); }, 20000);
 })();
 </script>
