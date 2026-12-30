@@ -14,7 +14,7 @@
   let LANG = lsGet('nhipLang', 'vi'); if (!LANGS[LANG]) LANG = 'vi';
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
   const D = {};
-  ('Tổng quan|Overview|总览|개요;Bản nộp|Submissions|提交文件|제출물;AI Agent|AI Agent|AI 智能体|AI 에이전트;Hồ sơ lô 360|Shipment 360|货运 360|화물 360;Giao việc|Assign work|分派任务|업무 배정;Công việc|Tasks|任务|업무;Lô hàng|Shipments|货运批次|화물;Nhân sự và vai trò|Team and roles|人员与角色|팀과 역할;Sự cố|Incidents|事故|사고;Tài liệu demo|Sample files|示例文件|샘플 파일;Kiến thức|Knowledge|知识库|지식;Báo cáo tuần|Weekly report|周报|주간 보고;Hỏi Nhịp|Ask Nhịp|问 Nhịp|Nhịp에게 묻기;Nhật ký|Activity log|日志|활동 기록;Cài đặt và kết nối|Settings|设置与连接|설정 및 연결;Kết nối|Connections|连接|연결;Dữ liệu thật|Live data|实时数据|실시간 데이터;Tất cả lô|All shipments|全部批次|전체 화물;Rủi ro thấp|Low risk|低风险|낮은 위험;Rủi ro trung bình|Medium risk|中风险|중간 위험;Rủi ro cao|High risk|高风险|높은 위험;Đang mở|Open|进行中|진행 중;Quá hạn|Overdue|已逾期|기한 초과;Vướng|Blocked|受阻|막힘;Đã xong|Done|已完成|완료;Tất cả|All|全部|전체;Mã|Code|编号|코드;Việc|Task|任务|업무;Người làm|Owner|负责人|담당자;Hạn|Due|截止|기한;Trạng thái|Status|状态|상태;Chưa nhận|Not accepted|未接收|미수락;Chờ việc trước|Waiting|等待前序|선행 대기;Đang làm|In progress|处理中|진행 중;Xong|Done|完成|완료;Nộp file|Submit file|提交文件|파일 제출;Thu gọn|Collapse|收起|접기;Xem và duyệt|Review|查看并审批|검토;Hải trình và thời tiết|Voyage and weather|航程与天气|항로와 날씨;Mô hình 3D|3D model|3D 模型|3D 모델;Giải trình và phát lại|Explain and replay|决策解释与回放|설명과 재생;DEM/DET và L/C|DEM/DET and L/C|滞箱费与信用证|DEM/DET 및 L/C;Soạn tin 4 bên|Drafts for 4 parties|四方消息草稿|4자 메시지 초안;Quét thời tiết|Scan weather|扫描天气|날씨 조회;Quét lại|Rescan|重新扫描|다시 조회;Căn khung|Fit view|适配视图|화면 맞춤;Đổi nền bản đồ|Change basemap|切换底图|지도 변경;Mô phỏng hành trình|Play voyage|模拟航程|항로 재생;Hải trình tham khảo|Reference route|参考航线|참고 항로;Cảng đi|Port of loading|起运港|선적항;Cảng đến|Port of discharge|目的港|양하항;An toàn|Safe|安全|안전;Theo dõi|Watch|关注|주의;Cảnh báo|Alert|警报|경보;Lỗi nguồn|Source error|数据源错误|출처 오류;Lưu và tính lại|Save and recalculate|保存并重新计算|저장 후 재계산;Đóng|Close|关闭|닫기;Mô phỏng và dự báo sự cố|Incident simulation and forecast|事故模拟与预测|사고 시뮬레이션 및 예측;Chạy mô phỏng|Run simulation|运行模拟|시뮬레이션 실행;Kiểm chứng và kiểm thử|Verification and tests|核验与测试|검증 및 테스트;Chạy 12 kiểm thử|Run 12 tests|运行 12 项测试|테스트 12개 실행;Mở hồ sơ lô 360|Open Shipment 360|打开货运 360|화물 360 열기;Mô phỏng sự cố|Simulate incidents|模拟事故|사고 시뮬레이션;Kiểm chứng dữ liệu|Verify data|核验数据|데이터 검증;Xác nhận tiếp nhận|Acknowledge|确认接手|접수 확인;Số liệu theo hợp đồng|Contract terms|合同条款|계약 조건;Tự điền từ văn bản|Auto-fill from document|从文件自动填写|문서에서 자동 입력;Chọn tệp|Choose file|选择文件|파일 선택;Dán nội dung|Paste text|粘贴内容|내용 붙여넣기;Điểm yếu từng lô|Weak spots per shipment|各批次薄弱环节|화물별 취약점;Mở sự cố thật|Open real incident|创建真实事故|실제 사고 등록;Phát hiện|Detected|发现|감지;Phân công|Assigned|分派|배정;Đã báo|Notified|已通知|통보됨;Đã xác nhận|Acknowledged|已确认|확인됨;Đang xử lý|Handling|处理中|처리 중;Đã đóng|Closed|已关闭|종료;Ngôn ngữ|Language|语言|언어;Agent tự làm|Agent did|智能体已完成|에이전트 처리;Ai làm|Who|负责人|담당자;Ai đang trễ?|Who is late?|谁逾期了？|누가 늦었나요?;Ai đang vướng?|Who is blocked?|谁受阻？|누가 막혔나요?;Báo vắng và bàn giao việc|Report absence and hand over|报告缺勤并交接|부재 보고 및 인계;Bắt đầu với booking mẫu|Start with a sample booking|从示例订舱开始|샘플 부킹으로 시작;Chép|Copy|复制|복사;Chưa nộp|Not submitted|未提交|미제출;Chọn file mẫu|Choose a sample file|选择示例文件|샘플 파일 선택;Chờ bạn duyệt|Waiting for your approval|等待您审批|승인 대기;Chứng từ|Documents|单证|서류;Con người quyết|People decide|由人决定|사람이 결정;Còn lại|Remaining|剩余|남음;Cần bạn quyết định|Needs your decision|需要您决定|결정 필요;Duyệt|Approve|审批|승인;Dùng email báo sự cố mẫu|Use a sample incident email|使用示例事故邮件|샘플 사고 이메일 사용;Dùng để|Used for|用途|용도;Dự báo và sự cố|Forecast and incidents|预测与事故|예측과 사고;Ghi sự cố và phân công|Log incident and assign|记录事故并分派|사고 기록 및 배정;Giới hạn|Limits|限制|제한;Giờ gửi tóm tắt cuối ngày|Daily summary time|每日汇总时间|일일 요약 시간;Gợi ý cho tuần tới|Suggestions for next week|下周建议|다음 주 제안;Gợi ý tuần tới|Next week suggestions|下周建议|다음 주 제안;Gửi email kèm Excel và Word|Email with Excel and Word|发送附 Excel 和 Word 的邮件|Excel·Word 첨부 이메일 발송;Gửi email thử|Send test email|发送测试邮件|테스트 이메일 발송;Hiện link của cả đội|Show team links|显示团队链接|팀 링크 보기;Hỏi|Ask|提问|질문;Khoá kết nối|Connection keys|连接密钥|연결 키;Khôi phục|Restore|恢复|복원;Kiểm tra lại|Check again|重新检查|다시 확인;Kịch bản thử ngoại lệ|Exception test scenarios|异常测试场景|예외 테스트 시나리오;Kiểm thử logic T01 tới T12|Logic tests T01 to T12|逻辑测试 T01 至 T12|로직 테스트 T01~T12;Loại|Type|类型|유형;Là gì|What it is|是什么|정의;Lô|Shipment|批次|화물;Lưu cài đặt|Save settings|保存设置|설정 저장;Lưu lịch|Save schedule|保存日程|일정 저장;Lưu nhân sự|Save team|保存人员|팀 저장;Lưu và kiểm tra|Save and check|保存并检查|저장 후 확인;Lịch chạy mỗi phút|Runs every minute|每分钟运行|매분 실행;Lỗi|Error|错误|오류;Lỗi hay gặp|Common mistakes|常见错误|흔한 실수;Mô tả|Description|描述|설명;Mở hoặc tải file|Open or download file|打开或下载文件|파일 열기 또는 다운로드;Mức tự chủ và lịch nhắc|Autonomy and reminders|自主程度与提醒|자율 수준과 알림;Nghỉ phép|Leave|休假|휴가;Nguồn|Source|来源|출처;Nguồn tham khảo|References|参考来源|참고 자료;Nhận tin Zalo và lịch chạy|Zalo messages and schedule|Zalo 消息与运行计划|Zalo 메시지와 실행 일정;Nhập nhân sự từ file|Import team from file|从文件导入人员|파일에서 팀 가져오기;Nhắc trước hạn (giờ)|Remind before due (hours)|截止前提醒（小时）|기한 전 알림(시간);Nhắc và báo trễ|Reminders and late alerts|提醒与逾期通知|알림 및 지연 경보;Nhịp chia việc theo vai trò|Nhịp splits work by role|Nhịp 按角色分派任务|Nhịp가 역할별로 업무 분배;Nhịp vừa làm gì|What Nhịp just did|Nhịp 刚做了什么|Nhịp가 방금 한 일;Nói|Speak|语音|말하기;Năng lực và dự phòng|Skills and backup|能力与备岗|역량과 백업;Nối webhook Zalo|Connect Zalo webhook|连接 Zalo Webhook|Zalo 웹훅 연결;Nội dung|Content|内容|내용;Phân tích|Analyze|分析|분석;Phí|Fees|费用|비용;Phòng rủi ro cho từng lô|Risk prevention per shipment|各批次风险防范|화물별 위험 예방;Phụ trách|In charge|负责|담당;Quy trình FCL|FCL process|整箱流程|FCL 프로세스;Rủi ro cần để ý|Risks to watch|需关注的风险|주의할 위험;Sao lưu toàn bộ|Back up everything|全部备份|전체 백업;Sức khoẻ nguồn dữ liệu|Data source health|数据源状态|데이터 출처 상태;Thuật ngữ|Glossary|术语|용어;Thêm người|Add person|添加人员|인원 추가;Thông báo|Notifications|通知|알림;Tiếng Việt|Tiếng Việt|Tiếng Việt|Tiếng Việt;Toàn bộ nhật ký|Full log|全部日志|전체 기록;Trang việc riêng của từng người|Personal task pages|个人任务页面|개인 업무 페이지;Tình hình hôm nay|Today|今日概况|오늘 현황;Tình trạng việc|Task status|任务状态|업무 상태;Tìm|Search|搜索|검색;Tải Excel|Download Excel|下载 Excel|Excel 다운로드;Tải Word|Download Word|下载 Word|Word 다운로드;Tất cả bản đã nộp|All submissions|全部提交|전체 제출물;Tự gửi|Auto send|自动发送|자동 발송;Vai trò|Role|角色|역할;Việc đang mở|Open tasks|进行中的任务|진행 중 업무;Vòng làm việc của agent|Agent loop|智能体工作循环|에이전트 작업 루프;Xem trước|Preview|预览|미리보기;Xem và in|View and print|查看并打印|보기 및 인쇄;Xong và bàn giao|Done and handed over|完成并交接|완료 및 인계;Xuất CSV|Export CSV|导出 CSV|CSV 내보내기;Xếp loại|Rating|评级|등급;Điểm|Score|分数|점수;Đúng hạn|On time|按时|정시;Đăng xuất trang này|Sign out|退出登录|로그아웃;Đưa vào Nhịp|Send to Nhịp|导入 Nhịp|Nhịp에 넣기;Địa chỉ|Address|地址|주소;Đọc to câu trả lời|Read answers aloud|朗读回答|답변 읽어 주기;Đội ngũ|Team|团队|팀;Phương thức|Method|方式|방식;Hải quan làm gì|What customs does|海关职责|세관 업무;Mức độ:|Severity:|程度：|강도:;Bây giờ|Now|当前|현재;Sau sự cố|After incident|事故后|사고 후;Mốc|Milestone|节点|기준점;Nên làm ngay|Do now|立即处理|즉시 할 일;Xoá kết quả|Clear result|清除结果|결과 지우기;Mở sự cố thật cho lô này|Open a real incident for this shipment|为该批次创建真实事故|이 화물에 실제 사고 등록;Chạy trên bản sao, không nhắn ai|Runs on a copy, messages no one|在副本上运行，不发送消息|복사본에서 실행, 메시지 없음;Kịch bản|Scenario|场景|시나리오;Phát các công đoạn|Play the stages|播放各环节|단계 재생;Dừng|Stop|停止|정지;Mô phỏng · giờ đã tua|Simulation · clock shifted|模拟 · 时间已快进|시뮬레이션 · 시간 이동;Đang dùng mặc định|Using defaults|使用默认值|기본값 사용 중;Bạn nhập|Entered by you|您填写|직접 입력;Nhịp tự điền từ văn bản|Auto-filled by Nhịp|Nhịp 已从文件自动填写|Nhịp가 문서에서 자동 입력;Đọc đoạn đã dán|Read pasted text|读取粘贴内容|붙여넣은 내용 읽기;Điều phối|Coordination|调度|조정;Theo dõi lô|Tracking|跟踪|추적;Trợ lý AI|AI assistant|AI 助手|AI 도우미;Hệ thống|System|系统|시스템;Sự cố và dự báo|Incidents and forecast|事故与预测|사고와 예측;Hồ sơ lô|Shipment file|批次档案|화물 정보;Tiến độ và rủi ro|Schedule and risk|进度与风险|일정과 위험;Soạn tin|Compose|撰写消息|메시지 작성;Tiến độ và rủi ro của lô|Shipment schedule and risk|批次进度与风险|화물 일정과 위험;Thử một sự cố cho lô này|Try an incident on this shipment|对该批次模拟事故|이 화물로 사고 시험;Chạy theo thời gian|Play over time|按时间播放|시간순 재생;Tiến độ dự kiến của từng bước|Planned schedule of each step|各步骤计划进度|단계별 예정 일정;Xác suất kịp từng mốc|Chance of meeting each milestone|各节点按时概率|기준점별 준수 확률;Tiến độ trước và sau sự cố|Schedule before and after the incident|事故前后进度|사고 전후 일정;Xác suất kịp mốc khi có sự cố này|Chance of meeting milestones with this incident|发生该事故时的按时概率|이 사고 발생 시 준수 확률;Bước ảnh hưởng nhiều nhất tới mốc này|Steps that drive this milestone most|对该节点影响最大的步骤|이 기준점에 가장 큰 영향을 주는 단계;Mô hình tính thế nào|How the model works|模型如何计算|모델 계산 방식;Từng mốc|Each milestone|各节点|기준점별;Mục đích|Purpose|目的|목적;Kênh|Channel|渠道|채널;Giọng|Tone|语气|어조;Trang trọng|Formal|正式|격식;Thân thiện|Friendly|友好|친근;Đưa vào tin|Include|包含内容|포함 항목;Tiêu đề|Subject|主题|제목;Viết lại bằng AI|Rewrite with AI|用 AI 改写|AI로 다시 쓰기;Ghi vào hồ sơ lô|Log to shipment file|记录到批次档案|화물 기록에 남기기;Soạn lại từ dữ liệu|Rebuild from data|按数据重新生成|데이터로 다시 작성;Mở trong ứng dụng email|Open in email app|在邮件应用中打开|이메일 앱에서 열기;Chép tiêu đề và nội dung|Copy subject and message|复制主题和内容|제목과 내용 복사;Khách hàng|Customer|客户|고객;Hãng tàu|Carrier|船公司|선사;Nhà xe, hải quan|Trucking, customs|车队、海关|운송사·세관;Kế toán, ban giám đốc|Accounting, management|财务、管理层|회계·경영진').split(';').forEach((r) => { const [vi, en, zh, ko] = r.split('|'); D[vi] = { en, zh, ko }; });
+  ('Mạng lưới vận chuyển|Shipping network|运输网络|운송 네트워크;Mạng lưới đang chạy|Live network|运行中的网络|운행 네트워크;Mở toàn màn hình|Full screen|全屏|전체 화면;Phẳng|Flat|平面|평면;Địa cầu|Globe|地球|지구본;Bản đồ phẳng|Flat map|平面地图|평면 지도;Địa cầu 3D|3D globe|3D 地球|3D 지구본;Sự cố đang mở|Open incidents|未关闭事故|진행 중 사고;Mốc sắp tới|Next cut-offs|即将截止|다가오는 마감;Việc đang bị chặn|Blocked tasks|受阻任务|막힌 업무;Chờ bạn quyết|Awaiting your decision|待你决定|결정 대기;Tải việc theo người|Workload|人员工作量|담당자별 업무량;Xem hết|See all|查看全部|모두 보기;Đúng tiến độ|On schedule|按计划|일정대로;Đang xử lý|In progress|处理中|진행 중;Có rủi ro|At risk|有风险|위험;Nghiêm trọng|Critical|严重|심각;Đã xong|Completed|已完成|완료;Tất cả|All|全部|전체;Chọn một lô|Pick a shipment|选择一个批次|화물 선택;Mở hồ sơ lô|Open shipment|打开批次档案|화물 열기;Xem sự cố|View incident|查看事故|사고 보기;Xem nội dung|Preview|查看内容|내용 보기;Tải file|Download|下载|다운로드;Đọc và lập kế hoạch|Read and plan|读取并制定计划|읽고 계획;Tổng quan|Overview|总览|개요;Bản nộp|Submissions|提交文件|제출물;AI Agent|AI Agent|AI 智能体|AI 에이전트;Hồ sơ lô 360|Shipment 360|货运 360|화물 360;Giao việc|Assign work|分派任务|업무 배정;Công việc|Tasks|任务|업무;Lô hàng|Shipments|货运批次|화물;Nhân sự và vai trò|Team and roles|人员与角色|팀과 역할;Sự cố|Incidents|事故|사고;Tài liệu demo|Sample files|示例文件|샘플 파일;Kiến thức|Knowledge|知识库|지식;Báo cáo tuần|Weekly report|周报|주간 보고;Hỏi Nhịp|Ask Nhịp|问 Nhịp|Nhịp에게 묻기;Nhật ký|Activity log|日志|활동 기록;Cài đặt và kết nối|Settings|设置与连接|설정 및 연결;Kết nối|Connections|连接|연결;Dữ liệu thật|Live data|实时数据|실시간 데이터;Tất cả lô|All shipments|全部批次|전체 화물;Rủi ro thấp|Low risk|低风险|낮은 위험;Rủi ro trung bình|Medium risk|中风险|중간 위험;Rủi ro cao|High risk|高风险|높은 위험;Đang mở|Open|进行中|진행 중;Quá hạn|Overdue|已逾期|기한 초과;Vướng|Blocked|受阻|막힘;Đã xong|Done|已完成|완료;Tất cả|All|全部|전체;Mã|Code|编号|코드;Việc|Task|任务|업무;Người làm|Owner|负责人|담당자;Hạn|Due|截止|기한;Trạng thái|Status|状态|상태;Chưa nhận|Not accepted|未接收|미수락;Chờ việc trước|Waiting|等待前序|선행 대기;Đang làm|In progress|处理中|진행 중;Xong|Done|完成|완료;Nộp file|Submit file|提交文件|파일 제출;Thu gọn|Collapse|收起|접기;Xem và duyệt|Review|查看并审批|검토;Hải trình và thời tiết|Voyage and weather|航程与天气|항로와 날씨;Mô hình 3D|3D model|3D 模型|3D 모델;Giải trình và phát lại|Explain and replay|决策解释与回放|설명과 재생;DEM/DET và L/C|DEM/DET and L/C|滞箱费与信用证|DEM/DET 및 L/C;Soạn tin 4 bên|Drafts for 4 parties|四方消息草稿|4자 메시지 초안;Quét thời tiết|Scan weather|扫描天气|날씨 조회;Quét lại|Rescan|重新扫描|다시 조회;Căn khung|Fit view|适配视图|화면 맞춤;Đổi nền bản đồ|Change basemap|切换底图|지도 변경;Mô phỏng hành trình|Play voyage|模拟航程|항로 재생;Hải trình tham khảo|Reference route|参考航线|참고 항로;Cảng đi|Port of loading|起运港|선적항;Cảng đến|Port of discharge|目的港|양하항;An toàn|Safe|安全|안전;Theo dõi|Watch|关注|주의;Cảnh báo|Alert|警报|경보;Lỗi nguồn|Source error|数据源错误|출처 오류;Lưu và tính lại|Save and recalculate|保存并重新计算|저장 후 재계산;Đóng|Close|关闭|닫기;Mô phỏng và dự báo sự cố|Incident simulation and forecast|事故模拟与预测|사고 시뮬레이션 및 예측;Chạy mô phỏng|Run simulation|运行模拟|시뮬레이션 실행;Kiểm chứng và kiểm thử|Verification and tests|核验与测试|검증 및 테스트;Chạy 12 kiểm thử|Run 12 tests|运行 12 项测试|테스트 12개 실행;Mở hồ sơ lô 360|Open Shipment 360|打开货运 360|화물 360 열기;Mô phỏng sự cố|Simulate incidents|模拟事故|사고 시뮬레이션;Kiểm chứng dữ liệu|Verify data|核验数据|데이터 검증;Xác nhận tiếp nhận|Acknowledge|确认接手|접수 확인;Số liệu theo hợp đồng|Contract terms|合同条款|계약 조건;Tự điền từ văn bản|Auto-fill from document|从文件自动填写|문서에서 자동 입력;Chọn tệp|Choose file|选择文件|파일 선택;Dán nội dung|Paste text|粘贴内容|내용 붙여넣기;Điểm yếu từng lô|Weak spots per shipment|各批次薄弱环节|화물별 취약점;Mở sự cố thật|Open real incident|创建真实事故|실제 사고 등록;Phát hiện|Detected|发现|감지;Phân công|Assigned|分派|배정;Đã báo|Notified|已通知|통보됨;Đã xác nhận|Acknowledged|已确认|확인됨;Đang xử lý|Handling|处理中|처리 중;Đã đóng|Closed|已关闭|종료;Ngôn ngữ|Language|语言|언어;Agent tự làm|Agent did|智能体已完成|에이전트 처리;Ai làm|Who|负责人|담당자;Ai đang trễ?|Who is late?|谁逾期了？|누가 늦었나요?;Ai đang vướng?|Who is blocked?|谁受阻？|누가 막혔나요?;Báo vắng và bàn giao việc|Report absence and hand over|报告缺勤并交接|부재 보고 및 인계;Bắt đầu với booking mẫu|Start with a sample booking|从示例订舱开始|샘플 부킹으로 시작;Chép|Copy|复制|복사;Chưa nộp|Not submitted|未提交|미제출;Chọn file mẫu|Choose a sample file|选择示例文件|샘플 파일 선택;Chờ bạn duyệt|Waiting for your approval|等待您审批|승인 대기;Chứng từ|Documents|单证|서류;Con người quyết|People decide|由人决定|사람이 결정;Còn lại|Remaining|剩余|남음;Cần bạn quyết định|Needs your decision|需要您决定|결정 필요;Duyệt|Approve|审批|승인;Dùng email báo sự cố mẫu|Use a sample incident email|使用示例事故邮件|샘플 사고 이메일 사용;Dùng để|Used for|用途|용도;Dự báo và sự cố|Forecast and incidents|预测与事故|예측과 사고;Ghi sự cố và phân công|Log incident and assign|记录事故并分派|사고 기록 및 배정;Giới hạn|Limits|限制|제한;Giờ gửi tóm tắt cuối ngày|Daily summary time|每日汇总时间|일일 요약 시간;Gợi ý cho tuần tới|Suggestions for next week|下周建议|다음 주 제안;Gợi ý tuần tới|Next week suggestions|下周建议|다음 주 제안;Gửi email kèm Excel và Word|Email with Excel and Word|发送附 Excel 和 Word 的邮件|Excel·Word 첨부 이메일 발송;Gửi email thử|Send test email|发送测试邮件|테스트 이메일 발송;Hiện link của cả đội|Show team links|显示团队链接|팀 링크 보기;Hỏi|Ask|提问|질문;Khoá kết nối|Connection keys|连接密钥|연결 키;Khôi phục|Restore|恢复|복원;Kiểm tra lại|Check again|重新检查|다시 확인;Kịch bản thử ngoại lệ|Exception test scenarios|异常测试场景|예외 테스트 시나리오;Kiểm thử logic T01 tới T12|Logic tests T01 to T12|逻辑测试 T01 至 T12|로직 테스트 T01~T12;Loại|Type|类型|유형;Là gì|What it is|是什么|정의;Lô|Shipment|批次|화물;Lưu cài đặt|Save settings|保存设置|설정 저장;Lưu lịch|Save schedule|保存日程|일정 저장;Lưu nhân sự|Save team|保存人员|팀 저장;Lưu và kiểm tra|Save and check|保存并检查|저장 후 확인;Lịch chạy mỗi phút|Runs every minute|每分钟运行|매분 실행;Lỗi|Error|错误|오류;Lỗi hay gặp|Common mistakes|常见错误|흔한 실수;Mô tả|Description|描述|설명;Mở hoặc tải file|Open or download file|打开或下载文件|파일 열기 또는 다운로드;Mức tự chủ và lịch nhắc|Autonomy and reminders|自主程度与提醒|자율 수준과 알림;Nghỉ phép|Leave|休假|휴가;Nguồn|Source|来源|출처;Nguồn tham khảo|References|参考来源|참고 자료;Nhận tin Zalo và lịch chạy|Zalo messages and schedule|Zalo 消息与运行计划|Zalo 메시지와 실행 일정;Nhập nhân sự từ file|Import team from file|从文件导入人员|파일에서 팀 가져오기;Nhắc trước hạn (giờ)|Remind before due (hours)|截止前提醒（小时）|기한 전 알림(시간);Nhắc và báo trễ|Reminders and late alerts|提醒与逾期通知|알림 및 지연 경보;Nhịp chia việc theo vai trò|Nhịp splits work by role|Nhịp 按角色分派任务|Nhịp가 역할별로 업무 분배;Nhịp vừa làm gì|What Nhịp just did|Nhịp 刚做了什么|Nhịp가 방금 한 일;Nói|Speak|语音|말하기;Năng lực và dự phòng|Skills and backup|能力与备岗|역량과 백업;Nối webhook Zalo|Connect Zalo webhook|连接 Zalo Webhook|Zalo 웹훅 연결;Nội dung|Content|内容|내용;Phân tích|Analyze|分析|분석;Phí|Fees|费用|비용;Phòng rủi ro cho từng lô|Risk prevention per shipment|各批次风险防范|화물별 위험 예방;Phụ trách|In charge|负责|담당;Quy trình FCL|FCL process|整箱流程|FCL 프로세스;Rủi ro cần để ý|Risks to watch|需关注的风险|주의할 위험;Sao lưu toàn bộ|Back up everything|全部备份|전체 백업;Sức khoẻ nguồn dữ liệu|Data source health|数据源状态|데이터 출처 상태;Thuật ngữ|Glossary|术语|용어;Thêm người|Add person|添加人员|인원 추가;Thông báo|Notifications|通知|알림;Tiếng Việt|Tiếng Việt|Tiếng Việt|Tiếng Việt;Toàn bộ nhật ký|Full log|全部日志|전체 기록;Trang việc riêng của từng người|Personal task pages|个人任务页面|개인 업무 페이지;Tình hình hôm nay|Today|今日概况|오늘 현황;Tình trạng việc|Task status|任务状态|업무 상태;Tìm|Search|搜索|검색;Tải Excel|Download Excel|下载 Excel|Excel 다운로드;Tải Word|Download Word|下载 Word|Word 다운로드;Tất cả bản đã nộp|All submissions|全部提交|전체 제출물;Tự gửi|Auto send|自动发送|자동 발송;Vai trò|Role|角色|역할;Việc đang mở|Open tasks|进行中的任务|진행 중 업무;Vòng làm việc của agent|Agent loop|智能体工作循环|에이전트 작업 루프;Xem trước|Preview|预览|미리보기;Xem và in|View and print|查看并打印|보기 및 인쇄;Xong và bàn giao|Done and handed over|完成并交接|완료 및 인계;Xuất CSV|Export CSV|导出 CSV|CSV 내보내기;Xếp loại|Rating|评级|등급;Điểm|Score|分数|점수;Đúng hạn|On time|按时|정시;Đăng xuất trang này|Sign out|退出登录|로그아웃;Đưa vào Nhịp|Send to Nhịp|导入 Nhịp|Nhịp에 넣기;Địa chỉ|Address|地址|주소;Đọc to câu trả lời|Read answers aloud|朗读回答|답변 읽어 주기;Đội ngũ|Team|团队|팀;Phương thức|Method|方式|방식;Hải quan làm gì|What customs does|海关职责|세관 업무;Mức độ:|Severity:|程度：|강도:;Bây giờ|Now|当前|현재;Sau sự cố|After incident|事故后|사고 후;Mốc|Milestone|节点|기준점;Nên làm ngay|Do now|立即处理|즉시 할 일;Xoá kết quả|Clear result|清除结果|결과 지우기;Mở sự cố thật cho lô này|Open a real incident for this shipment|为该批次创建真实事故|이 화물에 실제 사고 등록;Chạy trên bản sao, không nhắn ai|Runs on a copy, messages no one|在副本上运行，不发送消息|복사본에서 실행, 메시지 없음;Kịch bản|Scenario|场景|시나리오;Phát các công đoạn|Play the stages|播放各环节|단계 재생;Dừng|Stop|停止|정지;Mô phỏng · giờ đã tua|Simulation · clock shifted|模拟 · 时间已快进|시뮬레이션 · 시간 이동;Đang dùng mặc định|Using defaults|使用默认值|기본값 사용 중;Bạn nhập|Entered by you|您填写|직접 입력;Nhịp tự điền từ văn bản|Auto-filled by Nhịp|Nhịp 已从文件自动填写|Nhịp가 문서에서 자동 입력;Đọc đoạn đã dán|Read pasted text|读取粘贴内容|붙여넣은 내용 읽기;Điều phối|Coordination|调度|조정;Theo dõi lô|Tracking|跟踪|추적;Trợ lý AI|AI assistant|AI 助手|AI 도우미;Hệ thống|System|系统|시스템;Sự cố và dự báo|Incidents and forecast|事故与预测|사고와 예측;Hồ sơ lô|Shipment file|批次档案|화물 정보;Tiến độ và rủi ro|Schedule and risk|进度与风险|일정과 위험;Soạn tin|Compose|撰写消息|메시지 작성;Tiến độ và rủi ro của lô|Shipment schedule and risk|批次进度与风险|화물 일정과 위험;Thử một sự cố cho lô này|Try an incident on this shipment|对该批次模拟事故|이 화물로 사고 시험;Chạy theo thời gian|Play over time|按时间播放|시간순 재생;Tiến độ dự kiến của từng bước|Planned schedule of each step|各步骤计划进度|단계별 예정 일정;Xác suất kịp từng mốc|Chance of meeting each milestone|各节点按时概率|기준점별 준수 확률;Tiến độ trước và sau sự cố|Schedule before and after the incident|事故前后进度|사고 전후 일정;Xác suất kịp mốc khi có sự cố này|Chance of meeting milestones with this incident|发生该事故时的按时概率|이 사고 발생 시 준수 확률;Bước ảnh hưởng nhiều nhất tới mốc này|Steps that drive this milestone most|对该节点影响最大的步骤|이 기준점에 가장 큰 영향을 주는 단계;Mô hình tính thế nào|How the model works|模型如何计算|모델 계산 방식;Từng mốc|Each milestone|各节点|기준점별;Mục đích|Purpose|目的|목적;Kênh|Channel|渠道|채널;Giọng|Tone|语气|어조;Trang trọng|Formal|正式|격식;Thân thiện|Friendly|友好|친근;Đưa vào tin|Include|包含内容|포함 항목;Tiêu đề|Subject|主题|제목;Viết lại bằng AI|Rewrite with AI|用 AI 改写|AI로 다시 쓰기;Ghi vào hồ sơ lô|Log to shipment file|记录到批次档案|화물 기록에 남기기;Soạn lại từ dữ liệu|Rebuild from data|按数据重新生成|데이터로 다시 작성;Mở trong ứng dụng email|Open in email app|在邮件应用中打开|이메일 앱에서 열기;Chép tiêu đề và nội dung|Copy subject and message|复制主题和内容|제목과 내용 복사;Khách hàng|Customer|客户|고객;Hãng tàu|Carrier|船公司|선사;Nhà xe, hải quan|Trucking, customs|车队、海关|운송사·세관;Kế toán, ban giám đốc|Accounting, management|财务、管理层|회계·경영진').split(';').forEach((r) => { const [vi, en, zh, ko] = r.split('|'); D[vi] = { en, zh, ko }; });
   function translate() {
     if (LANG === 'vi') return;
     const roots = ['nav', 'proBar', 'lobarWrap', 'view', 'drawer'].map((id) => $(id)).filter(Boolean).concat([...document.querySelectorAll('.side .conn, .nb-head, .nb-sug')]);
@@ -28,7 +28,8 @@
   const at = PAGES.findIndex((p) => p[0] === 'agent');
   for (let i = PAGES.length - 1; i >= 0; i--) if (PAGES[i][0] === 'demo') PAGES.splice(i, 1);
   LOBAR_PAGES.push('shipments');
-  const NAV_ORDER = [['Điều phối', ['overview', 'assign', 'tasks', 'outputs']], ['Theo dõi lô', ['shipments', 'incidents']], ['Đội ngũ', ['people', 'report']], ['Trợ lý AI', ['agent', 'ask', 'knowledge']], ['Hệ thống', ['materials', 'log', 'settings']]];
+  if (!PAGES.some((p) => p[0] === 'network')) PAGES.push(['network', 'Mạng lưới vận chuyển']);
+  const NAV_ORDER = [['Điều phối', ['overview', 'assign', 'tasks', 'outputs']], ['Theo dõi lô', ['shipments', 'network', 'incidents']], ['Đội ngũ', ['people', 'report']], ['Trợ lý AI', ['agent', 'ask', 'knowledge']], ['Hệ thống', ['materials', 'log', 'settings']]];
   { const lab = { incidents: 'Sự cố và dự báo', shipments: 'Lô hàng' }; const byK = Object.fromEntries(PAGES.map((p) => [p[0], p])); const order = NAV_ORDER.flatMap((g) => g[1]); const rest = PAGES.filter((p) => !order.includes(p[0])); const next = order.filter((k) => byK[k]).map((k) => [k, lab[k] || byK[k][1]]).concat(rest); PAGES.length = 0; next.forEach((p) => PAGES.push(p)); }
   function navGroups() { const nav = $('nav'); if (!nav) return; NAV_ORDER.forEach(([g, ks]) => { const a = nav.querySelector('a[href="#' + ks[0] + '"]'); if (a && !(a.previousElementSibling && a.previousElementSibling.classList.contains('navg'))) a.insertAdjacentHTML('beforebegin', '<div class="navg">' + g + '</div>'); }); }
 
@@ -487,6 +488,10 @@
     geoPick() { geoPick = true; render(); banner('Chạm lên bản đồ vệ tinh vào vị trí kho khách', 'ok'); },
     capeToggle() { showCape = !showCape; render(); },
     async lpSave(d) { const v = (id) => ($(id) || {}).value; await run({ cmd: 'setLoad', shipmentId: d.id, vals: { ctype: v('lpType'), pkgs: v('lpPk'), kg: v('lpKg'), l: v('lpL'), w: v('lpW'), h: v('lpH'), stack: !!($('lpStack') || {}).checked } }, 'Đã lưu, Nhịp tính lại kế hoạch đóng hàng'); },
+    openLot(d) { taskShip = d.id; vTab = 'info'; location.hash = 'shipments'; render(); window.scrollTo(0, 0); },
+    async previewSample(d) { try { const t = await sampleText(d.f); openModal('<div class="row" style="justify-content:space-between"><h2 style="margin:0">' + h(d.f) + '</h2><button data-act="closeModal">Đóng</button></div><p class="meta">Nội dung Nhịp đọc được từ file. Bấm Đọc và lập kế hoạch để Nhịp chuyển nó thành việc.</p><pre class="prev">' + h(String(t).slice(0, 20000)) + '</pre>'); } catch (e) { banner('Không đọc được ' + d.f + ': ' + e.message, 'err'); } },
+    async tWaive(d) { if (!confirmInline('Cho việc này làm luôn, không chờ ' + d.dep + '? Chỉ dùng khi bước kia đã làm ngoài Nhịp hoặc không còn cần.')) return; await run({ cmd: 'taskAction', id: openTaskId, action: 'waive', value: d.dep }, (r) => r && r.opened && r.opened.length ? 'Đã mở ' + r.opened.join(', ') + ' và nhắn người làm' : 'Đã bỏ điều kiện ' + d.dep + (r && r.left && r.left.length ? ', vẫn chờ ' + r.left.join(', ') : '')); },
+    async tReopen() { const why = prompt('Lý do mở lại (người làm sẽ thấy):', ''); if (why === null) return; await run({ cmd: 'taskAction', id: openTaskId, action: 'reopen', value: why }, (r) => 'Đã mở lại và báo người làm' + (r && r.warn ? '. ' + r.warn : '')); },
     mapFit() { if (mapRef) mapRef.map.fitBounds(L.latLngBounds(mapRef.ll).pad(0.12)); },
     mapLayer() { if (!mapRef) return; const n = mapRef.layers.length; mapRef.layers[mapLayerIx % n].remove(); mapLayerIx++; mapRef.layers[mapLayerIx % n].addTo(mapRef.map); },
     voyPlay() { if (!mapRef) return; if (voyTimer) { clearInterval(voyTimer); voyTimer = null; paintVoy(); return; } let f = 0; voyTimer = setInterval(() => { if (!mapRef) { clearInterval(voyTimer); voyTimer = null; return; } f = Math.min(1, f + 0.01); voyAt(f); if (f >= 1) { clearInterval(voyTimer); voyTimer = null; paintVoy(); } }, 70); paintVoy(); },
@@ -555,5 +560,198 @@
     }
     return null;
   };
+
+  // ---------- 17. Mạng lưới vận chuyển: dữ liệu bản đồ lấy từ lô, việc, sự cố thật ----------
+  const CUTL = { si: 'Cut-off SI', vgm: 'Cut-off VGM', cy: 'CY cut-off', etd: 'Tàu chạy (ETD)' };
+  const shortPort = (n) => String(n || '').replace(/\s*\([A-Z]{5}\)$/, '');
+  function lotStatus(sh, ts, inc) {
+    const now0 = now(), open = ts.filter((t) => OPEN.includes(t.status));
+    if (sh.status === 'closed' || (ts.length && !open.length)) return 'done';
+    const broke = open.some((t) => t.anchor && sh.cutoffs[t.anchor] && sh.cutoffs[t.anchor] < now0);
+    if (inc || broke) return 'crit';
+    const rk = riskOf(sh);
+    if (rk.level === 'Cao' || rk.level === 'Trung bình' || open.some((t) => t.status === 'blocked' || isLate(t))) return 'risk';
+    if (open.some((t) => t.status === 'accepted')) return 'proc';
+    return 'ok';
+  }
+  function netData() {
+    const now0 = now();
+    return S.shipments.filter((sh) => sh.status !== 'cancelled').map((sh) => {
+      let r; try { r = E.route(S, sh); } catch (e) { r = { error: e.message }; }
+      if (!r || r.error) return { id: sh.id, code: sh.code, error: (r && r.error) || 'Không dựng được tuyến', pts: [] };
+      const ts = S.tasks.filter((t) => t.shipmentId === sh.id && t.status !== 'cancelled');
+      const inc = (S.incidents || []).find((i) => i.shipmentId === sh.id && i.status !== 'closed');
+      const nx = Object.keys(CUTL).map((k) => [k, sh.cutoffs[k]]).filter(([, t]) => t && t > now0).sort((a, b) => a[1] - b[1])[0];
+      const open = ts.filter((t) => OPEN.includes(t.status)).sort((a, b) => a.due - b.due);
+      const bl = ts.find((t) => t.status === 'blocked');
+      const status = lotStatus(sh, ts, inc);
+      const sailing = r.stage === 'đang trên biển';
+      return {
+        id: sh.id, code: sh.code, status, customer: sh.customer || '', vessel: sh.vessel || '',
+        pts: r.pts.map((p) => ({ lat: p.lat, lon: p.lon, name: p.name, short: shortPort(p.name), code: p.kind === 'pol' ? r.pc : p.kind === 'pod' ? r.dc : '' })),
+        polName: shortPort(r.pts[0].name), podName: shortPort(r.pts[r.pts.length - 1].name), pc: r.pc, dc: r.dc,
+        progress: { done: ts.filter((t) => t.status === 'done').length, total: ts.length },
+        next: nx ? { k: nx[0], label: CUTL[nx[0]], when: U.when(nx[1]), left: U.dur(nx[1] - now0).replace(/^còn /, ''), at: nx[1] } : null,
+        block: bl ? bl.code + ': ' + (bl.blockReason || bl.title) : '',
+        pic: open[0] ? person(open[0].personId).name + ' (' + open[0].code + ')' : '',
+        stage: r.stage, eta: r.eta ? U.when(r.eta) : '', etaEstimated: r.etaEstimated, sailed: sailing || r.frac >= 1 ? r.frac : 0,
+        pos: sailing ? r.pos : null,
+        incident: inc ? (inc.code ? inc.code + ' ' : '') + (inc.label || '') : '', incAt: inc ? (sailing ? r.pos : r.pts[0]) : null,
+        risk: riskOf(sh)
+      };
+    });
+  }
+  const ST_ORDER = { crit: 0, risk: 1, proc: 2, ok: 3, done: 4 };
+  const stChip = (st) => '<span class="stc st-' + st + '">' + NhipNetLabel(st) + '</span>';
+  const NhipNetLabel = (st) => ({ ok: 'Đúng tiến độ', proc: 'Đang xử lý', risk: 'Có rủi ro', crit: 'Nghiêm trọng', done: 'Đã xong' }[st] || st);
+  const netLegend = () => '<div class="nleg">' + ['ok', 'proc', 'risk', 'crit', 'done'].map((k) => '<span class="st-' + k + '"><i></i>' + NhipNetLabel(k) + '</span>').join('') + '<span class="nleg-n">Nét đứt: tuyến dự kiến theo lịch tàu. Chấm tròn: vị trí ước tính, không phải AIS.</span></div>';
+  let netMode = lsGet('nhipNetMode') === '3d' ? '3d' : '2d', netSt = 'all', netQ = '', netSel = null, netPort = null;
+  const netFilter = (ls) => ls.filter((l) => (netSt === 'all' || l.status === netSt) && (!netQ || U.norm([l.code, l.polName, l.podName, l.pc, l.dc, l.customer, l.vessel].join(' ')).includes(U.norm(netQ))));
+  function mountNet(key, compact) {
+    return (slot) => {
+      const el = document.createElement('div'); el.className = 'netbox' + (compact ? ' compact' : ''); slot.replaceWith(el);
+      if (!window.NhipNet) { el.innerHTML = '<div class="empty">Chưa tải được bản đồ.</div>'; return; }
+      const api = NhipNet.mount(el, {
+        mode: netMode, compact, selected: netSel,
+        onOpen: (id) => ACT.openLot({ id }),
+        onHover: (id) => document.querySelectorAll('[data-netrow]').forEach((r) => r.classList.toggle('hov', r.dataset.netrow === id)),
+        onPort: compact ? null : (p, ls) => { netPort = { p, ids: ls.map((l) => l.id) }; netSel = null; paintNetSide(); }
+      });
+      const data = compact ? netData() : netFilter(netData());
+      api.update(data);
+      KEEP[key] = { el, sig: slot.dataset.sig, api, onShow: () => setTimeout(() => api.resize(), 30), destroy: () => api.destroy() };
+    };
+  }
+  MOUNT.net = mountNet('net', true);
+  MOUNT.netfull = mountNet('netfull', false);
+
+  // bảng bên phải Tổng quan: chỉ những thứ cần làm ngay
+  function towerRail(ls) {
+    const now0 = now();
+    const inc = (S.incidents || []).filter((i) => i.status !== 'closed');
+    const cuts = ls.filter((l) => l.next && l.status !== 'done').sort((a, b) => a.next.at - b.next.at);
+    const blocked = S.tasks.filter((t) => t.status === 'blocked');
+    const pend = S.approvals.filter((a) => a.status === 'pending');
+    const load = S.people.map((p) => [p, S.tasks.filter((t) => t.personId === p.id && OPEN.includes(t.status)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const max = Math.max(1, ...load.map(([, n]) => n));
+    const sec = (title, body, go) => '<div class="rail-s"><h3>' + title + (go ? '<button class="link" data-go="' + go + '">Xem hết</button>' : '') + '</h3>' + body + '</div>';
+    return '<aside class="rail">' +
+      sec('Sự cố đang mở', inc.length ? inc.slice(0, 3).map((i) => { const sh = S.shipments.find((x) => x.id === i.shipmentId); return '<div class="rail-i crit"><b>' + h(i.code || 'Sự cố') + '</b> ' + h(i.label || '') + (sh ? ' <span class="code">' + h(sh.code) + '</span>' : '') + '</div>'; }).join('') : '<p class="meta">Không có sự cố mở.</p>', inc.length ? 'incidents' : '') +
+      sec('Mốc sắp tới', cuts.length ? cuts.slice(0, 3).map((l) => '<div class="rail-i ' + (l.next.at - now0 < 12 * 36e5 ? 'warn' : '') + '"><span class="code">' + h(l.code) + '</span> ' + h(l.next.label) + '<span class="rail-t"><time>' + h(l.next.when) + '</time> · còn ' + h(l.next.left) + '</span></div>').join('') : '<p class="meta">Không còn mốc nào phía trước.</p>') +
+      sec('Việc đang bị chặn', blocked.length ? blocked.slice(0, 3).map((t) => '<button class="rail-i warn rail-b" data-task="' + t.id + '"><span class="code">' + t.code + '</span> ' + h(t.title) + '<span class="rail-t">' + h(t.blockReason || '') + '</span></button>').join('') : '<p class="meta">Không có việc bị chặn.</p>') +
+      sec('Chờ bạn quyết', pend.length ? '<p><b>' + pend.length + '</b> mục: ' + Object.entries(pend.reduce((a, x) => { const k = APK[x.kind] || 'Khác'; a[k] = (a[k] || 0) + 1; return a; }, {})).map(([k, n]) => n + ' ' + k.toLowerCase()).join(', ') + '</p>' : '<p class="meta">Không có gì chờ duyệt.</p>', pend.length ? 'overview' : '') +
+      sec('Tải việc theo người', load.length ? load.map(([p, n]) => '<div class="rail-l"><span>' + h(p.name) + '</span><i style="--w:' + Math.round(n / max * 100) + '%"></i><b>' + n + '</b></div>').join('') : '<p class="meta">Chưa có việc mở.</p>', 'people') +
+      '</aside>';
+  }
+  const APK = { customer: 'Tin cho khách', blocked: 'Việc vướng', extend: 'Xin gia hạn', issue: 'Báo vấn đề sau khi xong', review: 'Bản nộp cần duyệt', plan: 'Kế hoạch', cost: 'Chi phí', handoff: 'Bàn giao', reschedule: 'Đổi mốc' };
+  function towerHtml() {
+    const ls = netData().filter((l) => !l.error);
+    const live = ls.filter((l) => l.status !== 'done').sort((a, b) => ST_ORDER[a.status] - ST_ORDER[b.status]);
+    const counts = ls.reduce((a, l) => { a[l.status] = (a[l.status] || 0) + 1; return a; }, {});
+    return '<section class="card ctower"><div class="ct-h"><h2>Mạng lưới đang chạy</h2><div class="row">' + ['crit', 'risk', 'proc', 'ok', 'done'].filter((k) => counts[k]).map((k) => '<span class="stc st-' + k + '">' + counts[k] + ' ' + NhipNetLabel(k).toLowerCase() + '</span>').join('') + '<span class="seg" role="group" aria-label="Kiểu bản đồ"><button class="' + (netMode === '2d' ? 'on' : '') + '" data-act="netMode" data-m="2d" aria-pressed="' + (netMode === '2d') + '">Phẳng</button><button class="' + (netMode === '3d' ? 'on' : '') + '" data-act="netMode" data-m="3d" aria-pressed="' + (netMode === '3d') + '">Địa cầu</button></span><button class="sm" data-go="network">Mở toàn màn hình</button></div></div>' +
+      '<div class="ct-g"><div class="ct-map">' + keepSlot('net', 'ov') + netLegend() + '</div>' + towerRail(ls) + '</div>' +
+      (live.length ? '<div class="ct-lots">' + live.map((l) => '<button class="ct-lot st-' + l.status + '" data-netrow="' + l.id + '" data-act="openLot" data-id="' + l.id + '"><span class="code">' + h(l.code) + '</span><span>' + h(l.polName) + ' → ' + h(l.podName) + '</span><small>' + (l.next ? h(l.next.label) + ' còn ' + h(l.next.left) : h(l.stage)) + '</small>' + stChip(l.status) + '</button>').join('') + '</div>' : '') +
+      '</section>';
+  }
+
+  // trang riêng: bộ lọc, danh sách, bản đồ lớn, khung chi tiết
+  VIEWS.network = () => {
+    const all = netData(), ls = netFilter(all.filter((l) => !l.error)), bad = all.filter((l) => l.error);
+    const counts = all.reduce((a, l) => { if (!l.error) a[l.status] = (a[l.status] || 0) + 1; return a; }, {});
+    return '<div class="nethead"><div><h1>Mạng lưới vận chuyển</h1><p class="sub">Mọi lô trên một bản đồ, tô màu theo tiến độ việc và sự cố thật. Rê chuột vào tuyến để xem nhanh, bấm để mở hồ sơ lô.</p></div>' +
+      '<div class="row"><span class="seg" role="group" aria-label="Kiểu bản đồ"><button class="' + (netMode === '2d' ? 'on' : '') + '" data-act="netMode" data-m="2d" aria-pressed="' + (netMode === '2d') + '">Bản đồ phẳng</button><button class="' + (netMode === '3d' ? 'on' : '') + '" data-act="netMode" data-m="3d" aria-pressed="' + (netMode === '3d') + '">Địa cầu 3D</button></span></div></div>' +
+      '<div class="netbar"><div class="chips" role="group" aria-label="Lọc theo trạng thái">' + [['all', 'Tất cả', all.filter((l) => !l.error).length]].concat(['crit', 'risk', 'proc', 'ok', 'done'].map((k) => [k, NhipNetLabel(k), counts[k] || 0])).map(([k, lab, n]) => '<button class="chip' + (netSt === k ? ' on' : '') + (k !== 'all' ? ' st-' + k : '') + '" data-act="netSt" data-k="' + k + '" aria-pressed="' + (netSt === k) + '">' + lab + ' <b>' + n + '</b></button>').join('') + '</div>' +
+      '<label class="netq"><span class="sr">Tìm lô</span><input id="netQ" type="search" placeholder="Tìm mã lô, cảng, khách, tàu" value="' + h(netQ) + '" autocomplete="off"></label></div>' +
+      (bad.length ? '<div class="banner warn">' + bad.map((l) => 'Lô ' + h(l.code) + ' chưa vẽ được tuyến: ' + h(l.error)).join('<br>') + '</div>' : '') +
+      '<div class="netgrid"><div class="netlist" aria-label="Danh sách lô">' + (ls.length ? ls.slice().sort((a, b) => ST_ORDER[a.status] - ST_ORDER[b.status]).map((l) => '<button class="nrow st-' + l.status + (netSel === l.id ? ' on' : '') + '" data-netrow="' + l.id + '" data-act="netPick" data-id="' + l.id + '"><span class="nrow-h"><span class="code">' + h(l.code) + '</span>' + stChip(l.status) + '</span><span>' + h(l.polName) + ' → ' + h(l.podName) + '</span><small>' + l.progress.done + '/' + l.progress.total + ' việc · ' + (l.next ? h(l.next.label) + ' còn ' + h(l.next.left) : h(l.stage)) + '</small></button>').join('') : '<p class="meta" style="padding:12px">Không có lô nào khớp bộ lọc.</p>') + '</div>' +
+      '<div class="netmap">' + keepSlot('netfull', 'page') + netLegend() + '</div><aside class="netside" id="netSide">' + netSideHtml(all) + '</aside></div>';
+  };
+  function netSideHtml(all) {
+    all = all || netData();
+    if (netPort) {
+      const ls = all.filter((l) => netPort.ids.includes(l.id)), p = netPort.p;
+      return '<div class="ns-h"><h2>' + h(p.name) + '</h2><button class="link" data-act="netClear">Đóng</button></div><p class="meta">Mã UN/LOCODE ' + h(p.code || 'chưa rõ') + ' · ' + p.lat.toFixed(2) + ', ' + p.lon.toFixed(2) + '</p><h3>' + ls.length + ' lô qua cảng này</h3>' + ls.map((l) => '<button class="nrow st-' + l.status + '" data-act="netPick" data-id="' + l.id + '"><span class="nrow-h"><span class="code">' + h(l.code) + '</span>' + stChip(l.status) + '</span><span>' + (l.pc === p.code ? 'Cảng đi' : 'Cảng đến') + (l.next ? ' · ' + h(l.next.label) + ' <time>' + h(l.next.when) + '</time>' : '') + '</span></button>').join('');
+    }
+    const l = all.find((x) => x.id === netSel);
+    if (!l) return '<div class="ns-empty"><h2>Chọn một lô</h2><p class="meta">Bấm vào tuyến trên bản đồ, vào cảng, hoặc chọn trong danh sách để xem chi tiết.</p></div>';
+    const row = (k, v) => v ? '<div class="ns-r"><span>' + k + '</span><b>' + v + '</b></div>' : '';
+    const sh = S.shipments.find((x) => x.id === l.id);
+    return '<div class="ns-h"><h2><span class="code">' + h(l.code) + '</span></h2>' + stChip(l.status) + '</div><p>' + h(l.polName) + ' → ' + h(l.podName) + (l.vessel ? ' · tàu ' + h(l.vessel) : '') + '</p>' +
+      row('Khách', h(l.customer)) + row('Tiến độ việc', l.progress.done + '/' + l.progress.total + ' việc xong') + row('Mốc kế tiếp', l.next ? h(l.next.label) + ', <time>' + h(l.next.when) + '</time> (còn ' + h(l.next.left) + ')' : 'không còn mốc') + row('Đang chặn', h(l.block)) + row('Phụ trách việc gần nhất', h(l.pic)) + row('Hải trình', h(l.stage) + (l.eta ? ', ETA <time>' + h(l.eta) + '</time> ' + (l.etaEstimated ? '(Nhịp ước tính)' : '(hãng tàu báo)') : '')) + row('Sự cố', h(l.incident)) +
+      (l.risk && l.risk.items && l.risk.items.length ? '<h3>Vì sao ' + (l.status === 'crit' || l.status === 'risk' ? 'cần chú ý' : 'đang theo dõi') + '</h3><ul class="ns-why">' + l.risk.items.slice(0, 4).map((x) => '<li>' + h(x.why) + '</li>').join('') + '</ul>' : '') +
+      '<p class="hint">Tuyến vẽ theo các điểm hàng hải trên lịch tàu. Vị trí tàu là ước tính theo ETD và ETA, Nhịp không nhận dữ liệu AIS.</p>' +
+      '<div class="row"><button class="pri" data-act="openLot" data-id="' + l.id + '">Mở hồ sơ lô</button>' + (l.incident ? '<button data-go="incidents">Xem sự cố</button>' : '') + '</div>' + (sh ? '' : '');
+  }
+  function paintNetSide() { const el = $('netSide'); if (el) el.innerHTML = netSideHtml(); document.querySelectorAll('.netlist .nrow').forEach((r) => r.classList.toggle('on', r.dataset.netrow === netSel)); }
+  function netRefresh(refit) { const k = KEEP.netfull; if (k && k.api) k.api.update(netFilter(netData()), { refit }); }
+  Object.assign(ACT, {
+    netMode(d) { netMode = d.m === '3d' ? '3d' : '2d'; lsSet('nhipNetMode', netMode); ['net', 'netfull'].forEach((k) => KEEP[k] && KEEP[k].api && KEEP[k].api.setMode(netMode)); document.querySelectorAll('[data-act=netMode]').forEach((b) => { const on = b.dataset.m === netMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
+    netSt(d) { netSt = d.k; render(); netRefresh(true); },
+    netPick(d) { netSel = d.id; netPort = null; paintNetSide(); const k = KEEP.netfull; if (k && k.api) { k.api.focus(d.id); k.api.highlight(d.id); } },
+    netClear() { netSel = null; netPort = null; paintNetSide(); }
+  });
+  let netQT = 0;
+  document.addEventListener('input', (e) => { if (e.target.id !== 'netQ') return; netQ = e.target.value; clearTimeout(netQT); netQT = setTimeout(() => { netRefresh(true); const ls = netFilter(netData()); document.querySelectorAll('.netlist .nrow').forEach((r) => { r.hidden = !ls.some((l) => l.id === r.dataset.netrow); }); }, 160); });
+  document.addEventListener('mouseover', (e) => { const r = e.target.closest && e.target.closest('[data-netrow]'); const id = r ? r.dataset.netrow : null; ['net', 'netfull'].forEach((k) => KEEP[k] && KEEP[k].api && KEEP[k].api.highlight(id)); });
+  const _rNet = render;
+  render = function () {
+    _rNet.apply(this, arguments);
+    try {
+      const v = $('view'); if (!v || !S) return;
+      if (page === 'overview' && !v.querySelector('.ctower')) {
+        // bản đồ lên đầu trang, khung điều phối và số liệu xuống dưới
+        v.insertAdjacentHTML('afterbegin', towerHtml());
+        restoreKeeps();
+      }
+      const k = page === 'overview' ? KEEP.net : page === 'network' ? KEEP.netfull : null;
+      if (k && k.api) k.api.update(page === 'overview' ? netData() : netFilter(netData()));
+    } catch (e) { console.warn('[Nhịp] lỗi vẽ bản đồ mạng lưới', e); }
+  };
+
+  // ---------- 18. Chờ bạn quyết: nhóm theo loại, có ngữ cảnh lô, việc, người ----------
+  const APG = [
+    ['plan', 'Kế hoạch giao việc', 'Nhịp đã lập từ file, chờ bạn duyệt rồi mới nhắn đội.'],
+    ['issue', 'Báo vấn đề sau khi việc đã xong', 'Việc vẫn giữ trạng thái Xong. Mở lại trong ngăn việc nếu cần làm lại.'],
+    ['blocked', 'Việc đang vướng', 'Người làm báo kẹt. Xử lý nguyên nhân rồi bấm Đã xử lý.'],
+    ['extend', 'Xin gia hạn', 'Duyệt thì hạn mới áp dụng và Nhịp báo người làm.'],
+    ['away', 'Bàn giao khi vắng', 'Duyệt thì việc chuyển cho người thay.'],
+    ['review', 'Bản nộp cần duyệt', 'Kiểm tra file người làm nộp.'],
+    ['customer', 'Tin gửi khách', 'Nhịp soạn sẵn, không tự nhắn khách. Bạn duyệt, chép và tự gửi.'],
+    ['cost', 'Chi phí ngoài báo giá', 'Nhịp không tự chấp nhận chi phí.'],
+    ['cancelShip', 'Huỷ lô', 'Xác nhận trước khi Nhịp huỷ các việc của lô.']
+  ];
+  const _apprHtml = approvalsHtml;
+  approvalsHtml = function () {
+    const all = S.approvals, pend = all.filter((a) => a.status === 'pending');
+    if (!pend.length) return _apprHtml();
+    const known = APG.map((g) => g[0]);
+    const groups = APG.map(([k, lab, why]) => [lab, why, pend.filter((a) => a.kind === k)]).concat([['Khác', '', pend.filter((a) => !known.includes(a.kind))]]).filter((g) => g[2].length);
+    const ctx = (a) => { const t = a.taskId && S.tasks.find((x) => x.id === a.taskId); const sh = (t && S.shipments.find((x) => x.id === t.shipmentId)) || (a.shipmentId && S.shipments.find((x) => x.id === a.shipmentId)); return [sh ? 'Lô <span class="code">' + h(sh.code) + '</span>' : '', t ? 'việc <span class="code">' + t.code + '</span> của ' + h(person(t.personId).name) : '', a.at ? '<time>' + U.stamp(a.at) + '</time>' : ''].filter(Boolean).join(' · '); };
+    let out = '';
+    try {
+      out = groups.map(([lab, why, items]) => '<div class="apg"><h3>' + lab + ' <b>' + items.length + '</b></h3>' + (why ? '<p class="meta">' + why + '</p>' : '') + items.slice().reverse().map((a) => { S.approvals = [a]; const c = ctx(a); return _apprHtml().replace('<div class="appr">', '<div class="appr ap-' + h(a.kind) + '">' + (c ? '<div class="apctx">' + c + '</div>' : '')); }).join('') + '</div>').join('');
+    } finally { S.approvals = all; }
+    return out;
+  };
+
+  // ---------- 19. Nhật ký: ghi rõ ai làm (người, quy tắc, AI, kết nối, lỗi) ----------
+  const SRC = { user: 'Người dùng', rule: 'Quy tắc tự động', ai: 'AI', integ: 'Kết nối Zalo, email', error: 'Lỗi' };
+  const srcOf = (l) => {
+    if (l.kind === 'error' || /không gửi được|thất bại|lỗi kết nối/i.test(l.text || '')) return 'error';
+    if (['agent', 'ask', 'draft'].includes(l.kind) || l.ai || /\bGemini\b|\bAI\b/.test(l.text || '')) return 'ai';
+    if (['send', 'reply', 'digest', 'email', 'webhook'].includes(l.kind)) return 'integ';
+    if (['approve', 'settings', 'people', 'reassign', 'accept', 'done', 'submit', 'blocked', 'progress', 'cost', 'review', 'cancel'].includes(l.kind)) return 'user';
+    return 'rule';
+  };
+  VIEWS.log = () => {
+    const tabs = Object.assign({ all: 'Tất cả' }, SRC);
+    if (!tabs[logTab]) logTab = 'all';
+    const list = S.log.filter((l) => logTab === 'all' || srcOf(l) === logTab).slice().reverse();
+    const n = S.log.reduce((a, l) => { const k = srcOf(l); a[k] = (a[k] || 0) + 1; return a; }, {});
+    const row = (l) => { const k = srcOf(l); return evHtml(l).replace('<time>', '<span class="src src-' + k + '">' + SRC[k] + '</span><time>'); };
+    return '<div><h1>Nhật ký</h1><p class="sub">Mọi việc Nhịp đã đọc, quyết định và gửi. Mỗi dòng ghi nguồn: người bấm hoặc nhắn, quy tắc tự động, AI đọc hiểu, kết nối Zalo hoặc email, và lỗi.</p></div><section class="card"><div class="row" style="justify-content:space-between"><div class="tabs">' + Object.entries(tabs).map(([k, l]) => '<button class="' + (logTab === k ? 'on' : '') + '" data-act="ltab" data-k="' + k + '">' + l + (k !== 'all' ? ' <b>' + (n[k] || 0) + '</b>' : '') + '</button>').join('') + '</div><div class="row"><button class="sm" data-act="exportCsv">Xuất CSV</button><button class="sm" data-act="exportJson">Sao lưu toàn bộ</button><label class="sm" style="font-size:13px"><input type="file" id="importFile" accept=".json" style="display:none"><button class="sm" data-act="importPick">Khôi phục</button></label></div></div><div class="feed">' + (list.slice(0, 400).map(row).join('') || '<div class="empty">Chưa có.</div>') + '</div>' + (list.length > 400 ? '<p class="meta">Hiện 400 dòng mới nhất trên ' + list.length + '. Xuất CSV để xem đủ.</p>' : '') + '</section>';
+  };
+  // quay lại tab thì lấy trạng thái mới ngay, không chờ nhịp 15 giây
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.nhipAuthed) send({ cmd: 'pump' }); });
   if (window.nhipReady) window.nhipReady.then(() => setTimeout(() => { if (S) render(); }, 50));
 })();

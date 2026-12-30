@@ -685,4 +685,116 @@ self.N = self.N || {};
     }
     return out;
   };
+
+  // ---------- 15. Phụ thuộc giữa các việc: huỷ, bỏ điều kiện, mở lại (logic ở máy chủ) ----------
+  const depOk = (S, t, d) => { if ((t.waived || []).includes(d)) return true; const x = S.tasks.find((y) => y.code === d); return !x || x.status === 'done' || x.status === 'cancelled'; };
+  E.depsLeft = (S, t) => (t.deps || []).filter((d) => !depOk(S, t, d));
+  const linkLine = (S, pid) => { const p = S.people.find((x) => x.id === pid); const l = E.__meLink && p ? E.__meLink(S, p) : ''; return l ? '\nTrang việc của bạn: ' + l : ''; };
+  // Mở mọi việc đang chờ mà nay đủ điều kiện; trả về danh sách việc vừa mở
+  E.unlockReady = (S, why, by) => {
+    const out = [];
+    S.tasks.filter((t) => t.status === 'waiting' && E.depsLeft(S, t).length === 0).forEach((t) => {
+      t.status = 'todo'; t.readyAt = E.clock(S);
+      t.history.push({ at: E.clock(S), text: 'Sẵn sàng làm: ' + why + (by ? ' (' + by + ')' : '') });
+      E.dm(S, t.personId, 'Đến lượt bạn: ' + t.code + ' · ' + t.title + ' (hạn ' + U.when(t.due) + '). ' + why + '.', 'ready:' + t.id);
+      E.log(S, 'handoff', 'Mở ' + t.code + ' cho ' + pname(S, t.personId) + ': ' + why);
+      out.push(t);
+    });
+    return out;
+  };
+  E.cancelTask = (S, t, by, reason) => {
+    if (!t) return { error: 'Không thấy việc' };
+    if (t.status === 'done') return { error: t.code + ' đã xong, không huỷ được. Nếu cần làm lại, dùng Mở lại.' };
+    if (t.status === 'cancelled') return { error: t.code + ' đã huỷ trước đó' };
+    t.status = 'cancelled'; t.cancelledAt = E.clock(S);
+    t.history.push({ at: E.clock(S), text: 'Huỷ' + (reason ? ': ' + reason : '') + ' (' + by + ')' });
+    E.log(S, 'assign', by + ' huỷ ' + t.code + (reason ? ': ' + reason : ''));
+    S.approvals.forEach((a) => { if (a.taskId === t.id && a.status === 'pending') { a.status = 'done'; a.doneBy = 'tự đóng vì việc đã huỷ'; } });
+    const down = S.tasks.filter((x) => (x.deps || []).includes(t.code) && x.status === 'waiting');
+    const opened = E.unlockReady(S, t.code + ' đã bị huỷ, bước này không cần chờ nữa', by);
+    const still = down.filter((x) => x.status === 'waiting').map((x) => ({ code: x.code, left: E.depsLeft(S, x) }));
+    still.forEach((x) => { const tk = S.tasks.find((y) => y.code === x.code); tk.history.push({ at: E.clock(S), text: t.code + ' đã huỷ; vẫn chờ ' + x.left.join(', ') }); });
+    if (down.length) E.dm(S, E.manager(S).id, 'Đã huỷ ' + t.code + '. ' + (opened.length ? 'Mở ngay: ' + opened.map((x) => x.code).join(', ') + '. ' : '') + (still.length ? 'Vẫn chờ: ' + still.map((x) => x.code + ' (chờ ' + x.left.join(', ') + ')').join('; ') + '.' : ''), 'cancel-sum:' + t.id);
+    return { ok: true, opened: opened.map((x) => x.code), still };
+  };
+  E.waiveDep = (S, t, dep, by, reason) => {
+    if (!t || t.status !== 'waiting') return { error: 'Chỉ bỏ điều kiện cho việc đang chờ' };
+    if (!(t.deps || []).includes(dep)) return { error: t.code + ' không chờ ' + dep };
+    t.waived = [...new Set((t.waived || []).concat(dep))];
+    t.history.push({ at: E.clock(S), text: 'Bỏ điều kiện chờ ' + dep + (reason ? ': ' + reason : '') + ' (' + by + ')' });
+    E.log(S, 'assign', by + ' cho ' + t.code + ' làm không cần chờ ' + dep);
+    const opened = E.unlockReady(S, 'trưởng nhóm cho làm không cần chờ ' + dep, by);
+    return { ok: true, opened: opened.map((x) => x.code), left: E.depsLeft(S, t) };
+  };
+  E.reopenTask = (S, t, by, reason) => {
+    if (!t || t.status !== 'done') return { error: 'Chỉ mở lại việc đã xong' };
+    t.status = 'todo'; t.reopenedAt = E.clock(S); t.progress = 0;
+    t.history.push({ at: E.clock(S), text: 'Mở lại để làm lại' + (reason ? ': ' + reason : '') + ' (' + by + '). Lần xong trước: ' + U.when(t.doneAt) });
+    const after = S.tasks.filter((x) => (x.deps || []).includes(t.code) && x.status !== 'done' && x.status !== 'cancelled' && x.status !== 'waiting');
+    E.dm(S, t.personId, by + ' mở lại ' + t.code + ' · ' + t.title + (reason ? ': ' + reason : '') + '. Làm lại rồi báo xong như bình thường.', 'reopen:' + t.id + ':' + E.clock(S));
+    E.log(S, 'assign', by + ' mở lại ' + t.code + (reason ? ': ' + reason : ''));
+    S.approvals.forEach((a) => { if (a.kind === 'issue' && a.taskId === t.id && a.status === 'pending') { a.status = 'done'; a.doneBy = 'đã mở lại việc'; } });
+    return { ok: true, warn: after.length ? 'Các việc sau đã bắt đầu, Nhịp không tự dừng: ' + after.map((x) => x.code).join(', ') : '' };
+  };
+  // Tin "đến lượt", "giao việc" luôn kèm link trang việc riêng
+  const origDm2 = E.dm;
+  E.dm = (S, pid, text, opKey, mail) => { if (/^(Đến lượt bạn|Nhịp giao việc|Bạn được giao thêm|.+ vắng, Nhịp bàn giao)/.test(String(text || '')) && !/\/me\.html/.test(text)) text = text + linkLine(S, pid); return origDm2(S, pid, text, opKey, mail); };
+  // Dọn đề xuất trùng (giữ bản mới nhất, không xoá dữ liệu)
+  E.dedupeApprovals = (S) => { const seen = new Map(); let n = 0; S.approvals.slice().reverse().forEach((a) => { if (a.status !== 'pending') return; const k = a.kind + '|' + a.taskId + '|' + (a.title || ''); if (seen.has(k)) { a.status = 'dup'; a.doneBy = 'trùng với đề xuất mới hơn'; n++; } else seen.set(k, a); }); return n; };
+  const origTick3 = E.tick;
+  if (origTick3) E.tick = (S, ...rest) => { try { E.dedupeApprovals(S); } catch (e) { /* bỏ qua */ } return origTick3(S, ...rest); };
+
+  // ---------- 16. Một tin Zalo, nhiều ý: tách câu, mỗi ý kiểm tra và thực hiện riêng ----------
+  const KW = [[/kiem cheo/, 'si_check'], [/nop si/, 'si_submit'], [/\bvgm\b|can cont/, 'vgm'], [/\bsi\b|shipping instruction/, 'si'], [/invoice|packing/, 'collect'], [/booking/, 'confirm'], [/cont rong|keo cont|dieu xe|xe keo|dong hang/, 'truck'], [/ha bai|ha cont|gate ?in/, 'gatein'], [/draft b\/?l|\bb\/?l\b|van don/, 'bl'], [/hoa don|debit/, 'invoice']];
+  const intentOf = (n) => /(vuong|\bket\b|bi chan|chua (gui|co|nhan|duoc|tra)|khong (duoc|the|co)|loi|sai)/.test(n) ? 'blocked' : /(xong|hoan thanh|da nop|da gui|da can|da ha|da khai|da xac nhan|da lay|\bdone\b)/.test(n) && !/chua xong/.test(n) ? 'done' : /^(em |minh |toi )?(nhan|ok nhan|da nhan)\b/.test(n) ? 'accept' : null;
+  E.multiIntent = (S, actor, raw) => {
+    const parts = String(raw).split(/[,;\n]|\.(?!\d)|\s(?:nhưng|nhung|còn|con|và|va|mà)\s/i).map((x) => x.trim()).filter((x) => x.length > 2);
+    if (parts.length < 2) return null;
+    const lot = (U.norm(raw).match(/\b([a-z]{3}-\d{3,5})\b/) || [])[1];
+    const mine = S.tasks.filter((t) => t.personId === actor.id && t.status !== 'cancelled');
+    const acts = [];
+    parts.forEach((p) => {
+      const n = U.norm(p), it = intentOf(n); if (!it) return;
+      const code = (p.match(/\bNH-?\d{1,4}\b/i) || [])[0];
+      let cands = [];
+      if (code) cands = mine.filter((t) => t.code.toUpperCase() === code.toUpperCase().replace(/^NH(\d)/, 'NH-$1'));
+      else { const hit = KW.map(([re, g]) => { const m = n.match(re); return m ? [m.index, g] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0])[0]; if (hit) cands = mine.filter((t) => t.guide === hit[1] || (hit[1] === 'si' && /^si/.test(t.guide) && t.guide === 'si')); }
+      if (lot) cands = cands.filter((t) => { const sh = S.shipments.find((s) => s.id === t.shipmentId); return sh && U.norm(sh.code) === lot; });
+      if (it === 'done' || it === 'accept') cands = cands.filter((t) => t.status !== 'done');
+      const byShip = [...new Set(cands.map((t) => t.shipmentId))];
+      acts.push({ part: p, it, cands, ambiguous: byShip.length > 1 });
+    });
+    if (acts.length < 2) return null;
+    const lines = [];
+    acts.forEach((a) => {
+      try {
+        if (!a.cands.length) { lines.push('- "' + a.part + '": Nhịp chưa tìm thấy việc của bạn khớp ý này. Nhắn kèm mã việc, ví dụ NH-012.'); return; }
+        if (a.ambiguous) { lines.push('- "' + a.part + '": bạn có việc này ở ' + [...new Set(a.cands.map((t) => (S.shipments.find((s) => s.id === t.shipmentId) || {}).code))].join(' và ') + '. Nhắn lại kèm mã lô để Nhịp ghi đúng.'); return; }
+        const t = a.cands.sort((x, y) => x.due - y.due)[0];
+        if (a.it === 'accept') { if (t.status === 'waiting') { lines.push('- ' + t.code + ': chưa tới lượt, đang chờ ' + E.depsLeft(S, t).join(', ') + '.'); return; } t.acceptedAt = t.acceptedAt || E.clock(S); if (t.status === 'todo') t.status = 'accepted'; t.history.push({ at: E.clock(S), text: 'Nhận việc (' + actor.name + ', Zalo)' }); lines.push('- ' + t.code + ' · ' + t.title + ': đã ghi nhận việc.'); return; }
+        if (a.it === 'done') {
+          if (t.status === 'waiting') { lines.push('- ' + t.code + ': chưa tới lượt (chờ ' + E.depsLeft(S, t).join(', ') + '), Nhịp chưa ghi xong.'); return; }
+          const r = E.setDone(S, t, actor.name, 'Zalo');
+          lines.push(r === 'need-file' ? '- ' + t.code + ' · ' + t.title + ': cần gửi kèm ' + E.outputName(t).toLowerCase() + ' (tệp hoặc link) để trưởng nhóm duyệt, Nhịp chưa ghi xong.' : r === 'submitted' ? '- ' + t.code + ': đã nhận bản nộp, chờ trưởng nhóm duyệt.' : '- ' + t.code + ' · ' + t.title + ': đã ghi xong.');
+          return;
+        }
+        const k = E.setBlocked(S, t, a.part, actor.name);
+        lines.push(k === 'kept' ? '- ' + t.code + ' đã xong nên giữ nguyên trạng thái; đã báo trưởng nhóm vấn đề.' : '- ' + t.code + ' · ' + t.title + ': đã báo vướng cho trưởng nhóm (' + a.part + ').');
+      } catch (e) { lines.push('- "' + a.part + '": lỗi khi xử lý (' + String(e.message || e).slice(0, 60) + '), các ý khác vẫn được ghi.'); }
+    });
+    E.log(S, 'reply', actor.name + ' gửi một tin ' + acts.length + ' ý, Nhịp xử lý từng ý');
+    return 'Nhịp đã xử lý ' + acts.length + ' ý trong tin của bạn:\n' + lines.join('\n');
+  };
+  const origText3 = E.handleText;
+  E.handleText = (S, args) => {
+    const raw = String(args.text || '').trim();
+    const actor = args.chatId ? S.people.find((p) => p.chatId === args.chatId) : (args.fromId && S.people.find((p) => p.groupUid === args.fromId));
+    if (actor) {
+      const isMgr = E.manager(S) && E.manager(S).id === actor.id, n = U.norm(raw);
+      const ro = n.match(/^mo lai (nh-?\d{1,4})\s*(.*)$/);
+      if (ro) { if (!isMgr) return { reply: 'Chỉ trưởng nhóm mở lại được việc đã xong. Nhịp đã ghi nhận nếu bạn báo vấn đề.' }; const t = S.tasks.find((x) => x.code.toLowerCase() === ro[1].replace(/^nh(\d)/, 'nh-$1')); const r = E.reopenTask(S, t, actor.name, raw.replace(/^\s*(mở lại|mo lai)\s+NH-?\d+\s*/i, '')); return { reply: r.error || ('Đã mở lại ' + t.code + ', báo ' + pname(S, t.personId) + '.' + (r.warn ? ' ' + r.warn + '.' : '')) }; }
+      if (!/^(su co|sự cố)/i.test(raw) && raw.length < 600) { const m = E.multiIntent(S, actor, raw); if (m) return { reply: m }; }
+    }
+    return origText3(S, args);
+  };
 })();

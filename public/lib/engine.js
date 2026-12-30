@@ -279,6 +279,8 @@ self.N = self.N || {};
     if (t.guide === 'gatein') { sh.gateIn = at; }
     const msg = { si_submit: 'bên em đã nộp SI cho hãng tàu, trước hạn cut-off ' + U.when(sh.cutoffs.si) + '. Bên em sẽ gửi draft B/L để anh/chị kiểm tra ngay khi hãng tàu phát hành.', gatein: 'container ' + (sh.container || '') + ' đã hạ bãi cảng ' + (sh.pol || '') + ' lúc ' + U.when(at) + ', kịp CY cut-off. Tàu dự kiến chạy ' + U.when(sh.cutoffs.etd) + '.', bl: 'bên em đã gửi draft B/L. Anh/chị kiểm tra tên consignee, số kiện, trọng lượng và phản hồi giúp em trong hôm nay để kịp phát hành.' }[t.guide];
     if (!msg || !S.settings.customerUpdates) return;
+    // Mỗi mốc chỉ soạn một tin cho khách, kể cả khi việc bị mở lại rồi xong lại
+    if (S.approvals.some((a) => a.kind === 'customer' && a.taskId === t.id && /xong\)$/.test(a.title || ''))) return;
     S.approvals.push({ id: U.uid(), kind: 'customer', taskId: t.id, status: 'pending', at, title: 'Cập nhật cho khách lô ' + sh.code + ' (' + t.code + ' xong)', detail: 'Chào ' + (sh.contact || 'anh/chị') + ', lô ' + sh.code + (sh.booking ? ' (booking ' + sh.booking + ')' : '') + ': ' + msg });
     E.log(S, 'approve', 'Soạn sẵn tin cập nhật cho khách lô ' + sh.code + ' sau ' + t.code);
   }
@@ -307,13 +309,23 @@ self.N = self.N || {};
     return { moved: open.length, backup: backup.name };
   };
   E.setBlocked = (S, t, reason, by) => {
+    // Việc đã xong hoặc đã huỷ: báo vấn đề KHÔNG được đổi trạng thái. Chỉ trưởng nhóm mở lại bằng lệnh rõ ràng.
+    if (t.status === 'done' || t.status === 'cancelled') {
+      const was = t.status;
+      hist(S, t, 'Được báo vấn đề sau khi ' + (was === 'done' ? 'đã xong' : 'đã huỷ') + ': ' + reason + (by ? ' (' + by + ')' : '') + '. Trạng thái giữ nguyên.');
+      const title = t.code + ' (' + (was === 'done' ? 'đã xong' : 'đã huỷ') + ') được báo có vấn đề';
+      if (!S.approvals.some((a) => a.kind === 'issue' && a.taskId === t.id && a.status === 'pending' && a.detail === reason)) S.approvals.push({ id: U.uid(), kind: 'issue', taskId: t.id, status: 'pending', at: E.clock(S), title, detail: reason });
+      E.dm(S, E.manager(S).id, title + ' bởi ' + (by || 'nhân viên') + ': ' + reason + '\nTrạng thái vẫn là ' + (was === 'done' ? 'Xong' : 'Đã huỷ') + '. Nếu cần làm lại, nhắn "mở lại ' + t.code + '" hoặc bấm Mở lại trên trang Nhịp.', 'issue:' + t.id + ':' + U.norm(reason).slice(0, 40));
+      E.log(S, 'blocked', title + ': ' + reason + ' · giữ trạng thái ' + was);
+      return 'kept';
+    }
     t.status = 'blocked'; t.blockReason = reason; t.blockedAt = E.clock(S);
     hist(S, t, 'Vướng: ' + reason + (by ? ' (' + by + ')' : ''));
     const mgr = E.manager(S);
     const sh = S.shipments.find((s) => s.id === t.shipmentId);
     const needsCustomer = /khach|consignee|invoice|packing|chung tu|xac nhan/.test(U.norm(reason));
-    S.approvals.push({ id: U.uid(), kind: 'blocked', taskId: t.id, status: 'pending', at: E.clock(S), title: t.code + ' của ' + pname(S, t.personId) + ' đang vướng', detail: reason });
-    if (needsCustomer && sh) {
+    if (!S.approvals.some((a) => a.kind === 'blocked' && a.taskId === t.id && a.status === 'pending')) S.approvals.push({ id: U.uid(), kind: 'blocked', taskId: t.id, status: 'pending', at: E.clock(S), title: t.code + ' của ' + pname(S, t.personId) + ' đang vướng', detail: reason });
+    if (needsCustomer && sh && !S.approvals.some((a) => a.kind === 'customer' && a.taskId === t.id && a.status === 'pending')) {
       const sales = E.pickForRole(S, 'sales');
       S.approvals.push({ id: U.uid(), kind: 'customer', taskId: t.id, status: 'pending', at: E.clock(S), title: 'Tin nhắn khách cho lô ' + sh.code, detail: 'Chào ' + (sh.contact || 'anh/chị') + ', bên em đang chuẩn bị lô ' + sh.code + ' (booking ' + (sh.booking || '') + '). Để kịp cut-off ' + U.when(sh.cutoffs.si) + ', nhờ anh/chị hỗ trợ: ' + reason.replace(/^(khách|khach)\s*/i, '') + '. Em cảm ơn ạ.', owner: sales ? sales.name : '' });
     }
@@ -515,7 +527,7 @@ self.N = self.N || {};
   function act(S, actor, r, t, via) {
     const by = actor.name;
     if (r.intent === 'done') { E.setDone(S, t, by, via); S.stats.replies++; save(S, 'reply'); const nxt = openOf(S, actor.id).filter((x) => x.status !== 'waiting'); return 'Đã ghi xong ' + t.code + ' · ' + t.title + '.' + (nxt.length ? ' Việc tiếp theo của bạn: ' + nxt[0].code + ' · ' + nxt[0].title + ' (hạn ' + U.when(nxt[0].due) + ').' : ' Bạn đã hết việc đang mở.'); }
-    if (r.intent === 'blocked') { E.setBlocked(S, t, r.reason || r.text, by); return 'Đã báo trưởng nhóm việc ' + t.code + ' đang vướng: ' + (r.reason || r.text) + '.'; }
+    if (r.intent === 'blocked') { const k = E.setBlocked(S, t, r.reason || r.text, by); if (k === 'kept') return t.code + ' đã ' + (t.status === 'done' ? 'xong' : 'huỷ') + ' nên Nhịp giữ nguyên trạng thái và báo trưởng nhóm vấn đề: ' + (r.reason || r.text) + '. Nếu cần làm lại, trưởng nhóm sẽ mở lại việc.'; return 'Đã báo trưởng nhóm việc ' + t.code + ' đang vướng: ' + (r.reason || r.text) + '.'; }
     if (r.intent === 'progress') { t.acceptedAt = t.acceptedAt || E.clock(S); if (r.pct != null) t.progress = r.pct; hist(S, t, 'Tiến độ ' + (r.pct != null ? r.pct + '%' : 'đang làm') + ' (' + by + ')'); if (t.status === 'todo') t.status = 'accepted'; E.log(S, 'progress', t.code + ': ' + by + ' báo ' + (r.pct != null ? r.pct + '%' : 'đang làm')); return 'Đã ghi tiến độ ' + t.code + (r.pct != null ? ': ' + r.pct + '%' : '') + '.'; }
     if (r.intent === 'extend') {
       const nd = U.parseWhen(r.text, E.clock(S));
