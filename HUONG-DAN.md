@@ -27,8 +27,8 @@ Chưa gắn thì trang Cài đặt báo đỏ "chưa gắn Upstash" và dữ li�
 ## 4. Mở trang và nhập khoá
 
 1. Mở link Vercel, đặt mật khẩu trang quản lý (ít nhất 6 ký tự).
-2. **Cài đặt và kết nối** > dán **Bot Token mới**, **Gemini key mới**, **link Apps Script email** và **mã bí mật email mới** > **Lưu và kiểm tra**. Khoá chỉ nằm trên máy chủ, trang không bao giờ hiện lại.
-   - Đổi mã bí mật email: mở Apps Script email cũ, sửa dòng `const SECRET = '...'` thành mã mới, rồi **Triển khai > Quản lý việc triển khai > bút chì > Phiên bản mới > Triển khai** (link giữ nguyên).
+2. **Cài đặt và kết nối** > dán **Bot Token mới**, **Gemini key mới** và **link Apps Script email** > **Lưu và kiểm tra**. Ô mã bí mật email để trống (script email bản 2 không cần mã). Khoá chỉ nằm trên máy chủ, trang không bao giờ hiện lại.
+   - Script email bản 2 nằm trong file `nhip-email-apps-script.gs`: tạo dự án Apps Script mới, dán file, triển khai Web app (Thực thi: Tôi, Truy cập: Bất kỳ ai), chép link /exec vào trang Nhịp. Không chia sẻ link này.
 3. Bấm **Nối webhook Zalo**. Từ giờ Zalo gửi tin thẳng vào Nhịp.
 
 ## 5. Lịch chạy mỗi phút (để Nhịp tự nhắc và dự báo)

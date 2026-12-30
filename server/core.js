@@ -367,7 +367,9 @@ const CMD = {
       const t = S.tasks.find((x) => x.id === id); if (!t) return { error: 'Không thấy việc' };
       const by = mgrName(S);
       if (action === 'done') E.setDone(S, t, by, 'trang Nhịp', true);
-      if (action === 'cancel') { t.status = 'cancelled'; t.history.push({ at: E.clock(S), text: 'Huỷ (' + by + ')' }); E.log(S, 'assign', by + ' huỷ ' + t.code); }
+      if (action === 'cancel') return E.cancelTask(S, t, by, value || '');
+      if (action === 'waive') return E.waiveDep(S, t, value, by, '');
+      if (action === 'reopen') return E.reopenTask(S, t, by, value || '');
       if (action === 'remind') { E.dm(S, t.personId, 'Nhắc việc: ' + t.code + ' · ' + t.title + ' (hạn ' + U.when(t.due) + ').', 'manual:' + t.code + ':' + Date.now()); E.log(S, 'remind', by + ' nhắc ' + t.code); }
       if (action === 'reassign' && value) { const p = S.people.find((x) => x.id === value); t.personId = value; t.rem = {}; t.history.push({ at: E.clock(S), text: 'Giao lại cho ' + p.name }); E.dm(S, value, 'Bạn được giao thêm: ' + t.code + ' · ' + t.title + ' (hạn ' + U.when(t.due) + ').', 'reassign:' + t.code + ':' + value); E.log(S, 'assign', by + ' giao lại ' + t.code + ' cho ' + p.name); }
       if (action === 'due' && value) E.setDue(S, t, value, by, 'sửa trên trang Nhịp');
